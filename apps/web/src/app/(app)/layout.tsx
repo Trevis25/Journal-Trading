@@ -18,7 +18,7 @@ export default async function AppLayout({
 	if (!state.hasAccess) redirect("/abonnement");
 
 	return (
-		<div className="grid min-h-svh grid-rows-[auto_1fr]">
+		<div className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
 			<Header />
 			<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
 				{children}

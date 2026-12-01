@@ -1,4 +1,5 @@
 import { cn } from "@journal-trading/ui/lib/utils";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { site } from "@/lib/site";
@@ -23,10 +24,16 @@ export function LogoMark({ className }: { className?: string }) {
 	);
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({
+	className,
+	href = "/",
+}: {
+	className?: string;
+	href?: Route;
+}) {
 	return (
 		<Link
-			href="/"
+			href={href}
 			className={cn(
 				"inline-flex items-center gap-2 font-bold tracking-tight",
 				className,

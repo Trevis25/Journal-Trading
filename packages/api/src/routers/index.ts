@@ -1,8 +1,11 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
+import { accountsRouter } from "./accounts";
 import { billingRouter } from "./billing";
 import { coachRouter } from "./coach";
 import { notificationsRouter } from "./notifications";
 import { onboardingRouter } from "./onboarding";
+import { statsRouter } from "./stats";
+import { tradesRouter } from "./trades";
 
 export const appRouter = router({
 	healthCheck: publicProcedure.query(() => {
@@ -13,6 +16,9 @@ export const appRouter = router({
 	coach: coachRouter,
 	notifications: notificationsRouter,
 	onboarding: onboardingRouter,
-	// À venir : trades, accounts, setups, journal, checkins, insights…
+	accounts: accountsRouter,
+	trades: tradesRouter,
+	stats: statsRouter,
+	// À venir : setups, journal, checkins…
 });
 export type AppRouter = typeof appRouter;

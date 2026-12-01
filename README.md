@@ -20,7 +20,7 @@ voit ses résultats et découvre ce que ses émotions lui coûtent. Squelette g�
 | Base de données  | PostgreSQL 18 + Drizzle ORM (migrations SQL versionnées)               |
 | Auth             | Better-Auth (e-mail + mot de passe)                                    |
 | Paiement         | Whop (`@whop/sdk`) : checkout, webhooks signés, abonnements            |
-| IA               | OpenAI Agents API (bêta, SDK `openai`) avec function tools sur la base |
+| IA (reportée)    | OpenAI Agents API (bêta, SDK `openai`) avec function tools sur la base |
 | Tâches de fond   | pg-boss (file de jobs stockée dans Postgres, pas de Redis)             |
 | Notifications    | in-app (table + temps réel SSE via LISTEN/NOTIFY) + e-mail SMTP        |
 | E-mails en local | Mailpit                                                                |
@@ -50,16 +50,16 @@ legacy/           Ancien site statique
 
 ## Base de données
 
-| Domaine                | Tables                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------- |
-| Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                   |
-| Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)          |
-| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                 |
-| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                |
-| Trading                | `trading_account`, `setup` (playbook), `trade`, `trade_attachment`, `tag`, `trade_tag`         |
-| Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (émotions avant, pendant et après un trade) |
-| IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)          |
-| Notifications          | `notification`, `notification_preference`                                                      |
+| Domaine                | Tables                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                                  |
+| Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)                         |
+| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                                |
+| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                               |
+| Trading                | `trading_account` (perso, challenge, financé, démo), `setup`, `trade`, `trade_attachment`, `tag`, `trade_tag` |
+| Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (émotions avant, pendant et après un trade)                |
+| IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)                         |
+| Notifications          | `notification`, `notification_preference`                                                                     |
 
 Workflow des migrations :
 
@@ -108,7 +108,7 @@ renvoient une erreur explicite. En production, ces clés sont obligatoires :
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | identifiant OAuth Google Cloud, redirection `{BETTER_AUTH_URL}/api/auth/callback/google`  |
 
 Les plans Whop ne sont pas des variables d'environnement : chaque prix du paywall a le sien,
-dans `offer_price.whop_plan_id` (à remplir via `bun run db:studio`). Tant qu'il est vide,
+dans `offer_price.whop_plan_id` (à remplir via Adminer). Tant qu'il est vide,
 le bouton de paiement de ce prix affiche « paiement pas encore activé ».
 
 Pour recevoir les webhooks Whop en local, expose le port 3000 avec un tunnel
@@ -124,6 +124,31 @@ Pour recevoir les webhooks Whop en local, expose le port 3000 avec un tunnel
 L'espace connecté (`(app)`) applique le hard paywall : sans réponses, retour à l'onboarding ;
 sans abonnement actif, retour au paywall. En développement, le paywall propose un bouton
 « accès de test » (`billing.devGrantAccess`, refusé hors `NODE_ENV=development`).
+
+### Journal de trading (phase 1)
+
+Pages de l'espace abonné (`apps/web/src/app/(app)`) :
+
+| Page              | Contenu                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `/dashboard`      | Résultat net, taux de réussite, profit factor, drawdown, courbe cumulée, calendrier du mois |
+| `/trades`         | Liste filtrable (compte, résultat, sens, symbole, dates), filtres dans l'URL, pagination    |
+| `/trades/nouveau` | Saisie rapide : compte, symbole, sens, date et résultat obligatoires, le reste facultatif   |
+| `/trades/[id]`    | Modification et suppression d'un trade                                                      |
+| `/comptes`        | Comptes de trading : création, modification, archivage, suppression                         |
+
+Routeurs tRPC (réservés aux abonnés, `paidProcedure`) : `accounts`, `trades` et `stats`.
+
+Règles de calcul :
+
+- `trade.pnl` est le résultat **net** (gain ou perte saisi − frais), dans la devise du compte.
+- Le R multiple se calcule sur les prix : (sortie − entrée) ÷ (entrée − stop), signé selon le sens.
+  Il ne dépend pas de la valeur du point, donc il marche pour tous les marchés.
+- Un trade est daté par sa clôture, ou par son ouverture s'il n'a pas d'heure de clôture.
+  Les jours (calendrier, courbe, filtres) sont calculés dans le fuseau horaire du navigateur.
+- Les statistiques ne mélangent jamais deux devises : « tous les comptes » existe par devise.
+- Un compte archivé n'est plus proposé à la saisie, mais ses trades restent dans les stats.
+- Le calcul des indicateurs est une fonction pure : `packages/api/src/stats.ts`.
 
 ### Paiement (Whop)
 

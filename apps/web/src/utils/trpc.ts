@@ -22,13 +22,26 @@ function getServerUrl(url: string) {
 export const { TRPCProvider, useTRPC, useTRPCClient } =
 	createTRPCContext<AppRouter>();
 
+/** Erreur 4xx (introuvable, interdit, invalide) : réessayer ne changera rien. */
+function isClientError(error: unknown) {
+	const status = (error as { data?: { httpStatus?: number } } | null)?.data
+		?.httpStatus;
+	return typeof status === "number" && status >= 400 && status < 500;
+}
+
 function makeQueryClient() {
 	return new QueryClient({
+		defaultOptions: {
+			queries: {
+				retry: (failureCount, error) =>
+					!isClientError(error) && failureCount < 3,
+			},
+		},
 		queryCache: new QueryCache({
 			onError: (error, query) => {
 				toast.error(error.message, {
 					action: {
-						label: "retry",
+						label: "Réessayer",
 						onClick: () => {
 							query.invalidate();
 						},

@@ -1,0 +1,500 @@
+"use client";
+
+import { cn } from "@journal-trading/ui/lib/utils";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ArrowRight, Check, LineChart, Plus, Wallet } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import {
+	dayLabel,
+	money,
+	number,
+	percent,
+	pnlTone,
+	rMultiple,
+} from "@/lib/format";
+import {
+	browserTimezone,
+	type DashboardStats,
+	type Period,
+	type Scope,
+	type ScopeOption,
+	scopeOptions,
+	storage,
+} from "@/lib/trading";
+import { useTRPC } from "@/utils/trpc";
+
+import {
+	buttonPrimary,
+	card,
+	EmptyState,
+	PageHeader,
+	Segmented,
+	SideBadge,
+	select,
+} from "../ui";
+import { EquityChart } from "./equity-chart";
+import { PnlCalendar } from "./pnl-calendar";
+
+const PERIODS: { value: Period; label: React.ReactNode }[] = [
+	{ value: "30d", label: "30 jours" },
+	{ value: "90d", label: "90 jours" },
+	{
+		value: "ytd",
+		label: (
+			<>
+				{/* Sur mobile, l'année en chiffres tient dans la pastille. */}
+				<span className="sm:hidden">{new Date().getFullYear()}</span>
+				<span className="hidden sm:inline">Cette année</span>
+			</>
+		),
+	},
+	{ value: "all", label: "Tout" },
+];
+const SCOPE_KEY = "jt.dashboard.scope";
+const PERIOD_KEY = "jt.dashboard.period";
+
+export function Dashboard() {
+	const trpc = useTRPC();
+	const accounts = useQuery(trpc.accounts.list.queryOptions());
+	const [tz] = useState(browserTimezone);
+	const [scopeKey, setScopeKey] = useState<string | null>(null);
+	const [period, setPeriod] = useState<Period>("all");
+
+	// Préférences mémorisées dans ce navigateur (après le rendu serveur).
+	useEffect(() => {
+		setScopeKey(storage.get(SCOPE_KEY));
+		const p = storage.get(PERIOD_KEY);
+		if (PERIODS.some((x) => x.value === p)) setPeriod(p as Period);
+	}, []);
+
+	const options = scopeOptions(accounts.data ?? []);
+	const selected: ScopeOption | undefined =
+		options.find((o) => o.key === scopeKey) ?? options[0];
+
+	const stats = useQuery({
+		...trpc.stats.dashboard.queryOptions({
+			scope: selected?.scope ?? { currency: "USD" },
+			tz,
+			period,
+		}),
+		enabled: !!selected,
+		placeholderData: keepPreviousData,
+	});
+
+	if (accounts.isPending) {
+		return (
+			<div>
+				<PageHeader title="Tableau de bord" />
+				<div className="grid gap-4 lg:grid-cols-4">
+					{[0, 1, 2, 3].map((i) => (
+						<div
+							key={i}
+							className="bg-muted/60 h-32 animate-pulse rounded-2xl"
+						/>
+					))}
+				</div>
+			</div>
+		);
+	}
+
+	if (accounts.isError) {
+		return (
+			<div>
+				<PageHeader title="Tableau de bord" />
+				<EmptyState
+					icon={<LineChart className="size-6" />}
+					title="Impossible de charger ton tableau de bord"
+					description="Vérifie ta connexion puis recharge la page."
+				/>
+			</div>
+		);
+	}
+
+	if (!selected) return <GettingStarted hasAccount={false} />;
+	if (accounts.data?.every((a) => a.tradeCount === 0))
+		return <GettingStarted hasAccount />;
+
+	const s = stats.data;
+
+	const currency = selected.currency;
+	const accountId =
+		"accountId" in selected.scope ? selected.scope.accountId : undefined;
+
+	return (
+		<div>
+			<PageHeader title="Tableau de bord" />
+
+			{/* Filtres : ils s'appliquent à tout ce qui est en dessous */}
+			<div className="mb-5 flex flex-wrap items-center gap-3">
+				{options.length > 1 && (
+					<select
+						aria-label="Comptes affichés"
+						className={cn(select, "sm:w-auto sm:min-w-52")}
+						value={selected.key}
+						onChange={(e) => {
+							setScopeKey(e.target.value);
+							storage.set(SCOPE_KEY, e.target.value);
+						}}
+					>
+						{options.map((o) => (
+							<option key={o.key} value={o.key}>
+								{o.label}
+							</option>
+						))}
+					</select>
+				)}
+				<Segmented
+					fill
+					label="Période"
+					value={period}
+					onChange={(p) => {
+						setPeriod(p);
+						storage.set(PERIOD_KEY, p);
+					}}
+					options={PERIODS}
+				/>
+			</div>
+
+			{!s ? (
+				<div className="bg-muted/60 h-72 animate-pulse rounded-2xl" />
+			) : (
+				<div
+					className={cn(
+						"space-y-4 transition-opacity",
+						stats.isPlaceholderData && "opacity-60",
+					)}
+				>
+					<Kpis stats={s} currency={currency} />
+					<EquityChart points={s.equity} currency={currency} />
+					<div className="grid items-start gap-4 lg:grid-cols-3">
+						<div className="lg:col-span-2">
+							<PnlCalendar
+								scope={selected.scope}
+								currency={currency}
+								accountId={accountId}
+							/>
+						</div>
+						<RecentTrades scope={selected.scope} />
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}
+
+function Kpis({
+	stats: s,
+	currency,
+}: {
+	stats: DashboardStats;
+	currency: string;
+}) {
+	const m = (v: number | null, signed = false) =>
+		v === null ? "—" : money(v, currency, { signed });
+	return (
+		<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			{/* Chiffre principal : un seul par vue */}
+			<div className={cn(card, "p-5 sm:col-span-2")}>
+				<p className="text-muted-foreground text-sm font-medium">
+					Résultat net
+				</p>
+				<p
+					className={cn(
+						"mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl",
+						pnlTone(s.netPnl),
+					)}
+				>
+					{money(s.netPnl, currency, { signed: true })}
+				</p>
+				<p className="text-muted-foreground mt-2 text-sm">
+					{number(s.tradeCount)} trade{s.tradeCount > 1 ? "s" : ""} clôturé
+					{s.tradeCount > 1 ? "s" : ""}
+					{s.expectancy !== null && (
+						<> · {m(s.expectancy, true)} en moyenne par trade</>
+					)}
+					{s.openTrades > 0 && (
+						<>
+							{" "}
+							·{" "}
+							<Link
+								href="/trades?resultat=open"
+								className="text-primary font-semibold hover:underline"
+							>
+								{s.openTrades} en cours
+							</Link>
+						</>
+					)}
+				</p>
+			</div>
+
+			<Tile
+				label="Taux de réussite"
+				value={s.winRate === null ? "—" : percent(s.winRate)}
+				hint={`${s.wins} gagnant${s.wins > 1 ? "s" : ""} · ${s.losses} perdant${s.losses > 1 ? "s" : ""}${s.breakevens ? ` · ${s.breakevens} à zéro` : ""}`}
+			>
+				{s.tradeCount > 0 && (
+					<div
+						className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full"
+						role="img"
+						aria-label={`${s.wins} gagnants, ${s.breakevens} à zéro, ${s.losses} perdants`}
+					>
+						{s.wins > 0 && (
+							<div
+								className="bg-gain-fill rounded-full"
+								style={{ flexGrow: s.wins }}
+							/>
+						)}
+						{s.breakevens > 0 && (
+							<div
+								className="bg-muted-foreground/30 rounded-full"
+								style={{ flexGrow: s.breakevens }}
+							/>
+						)}
+						{s.losses > 0 && (
+							<div
+								className="bg-loss-fill rounded-full"
+								style={{ flexGrow: s.losses }}
+							/>
+						)}
+					</div>
+				)}
+			</Tile>
+			<Tile
+				label="Profit factor"
+				value={
+					s.profitFactor !== null
+						? number(s.profitFactor, 2)
+						: s.wins > 0
+							? "∞"
+							: "—"
+				}
+				hint={
+					s.profitFactor === null && s.wins > 0
+						? "Aucune perte sur la période"
+						: "Gains ÷ pertes. Au-dessus de 1, tu gagnes de l'argent."
+				}
+			/>
+			<Tile
+				label="Gain moyen"
+				value={m(s.avgWin)}
+				tone="gain"
+				hint={
+					s.bestTrade !== null && s.bestTrade > 0
+						? `Meilleur trade\u00a0: ${m(s.bestTrade, true)}`
+						: "Par trade gagnant"
+				}
+			/>
+			<Tile
+				label="Perte moyenne"
+				value={
+					s.avgLoss === null
+						? "—"
+						: money(-s.avgLoss, currency, { signed: true })
+				}
+				tone="loss"
+				hint={
+					s.worstTrade !== null && s.worstTrade < 0
+						? `Pire trade\u00a0: ${m(s.worstTrade, true)}`
+						: "Par trade perdant"
+				}
+			/>
+			<Tile
+				label="Drawdown max"
+				value={
+					s.maxDrawdown > 0
+						? money(-s.maxDrawdown, currency, { signed: true })
+						: m(0)
+				}
+				hint="Plus forte baisse depuis un sommet. À surveiller en prop firm."
+			/>
+			<Tile
+				label="Jours gagnants"
+				value={s.equity.length ? `${s.winningDays} / ${s.equity.length}` : "—"}
+				hint={
+					s.avgR !== null
+						? `R moyen\u00a0: ${rMultiple(s.avgR)}`
+						: "Jours de trading finis dans le vert"
+				}
+			/>
+		</div>
+	);
+}
+
+function Tile({
+	label,
+	value,
+	hint,
+	tone,
+	children,
+}: {
+	label: string;
+	value: string;
+	hint?: string;
+	tone?: "gain" | "loss";
+	children?: React.ReactNode;
+}) {
+	return (
+		<div className={cn(card, "p-5")}>
+			<p className="text-muted-foreground text-sm font-medium">{label}</p>
+			<p
+				className={cn(
+					"mt-1 text-2xl font-bold tracking-tight",
+					value !== "—" && tone === "gain" && "text-gain",
+					value !== "—" && tone === "loss" && "text-loss",
+				)}
+			>
+				{value}
+			</p>
+			{children}
+			{hint && <p className="text-muted-foreground mt-2 text-xs">{hint}</p>}
+		</div>
+	);
+}
+
+function RecentTrades({ scope }: { scope: Scope }) {
+	const trpc = useTRPC();
+	const [tz] = useState(browserTimezone);
+	const recent = useQuery({
+		...trpc.trades.list.queryOptions({
+			tz,
+			...("accountId" in scope
+				? { accountId: scope.accountId }
+				: { currency: scope.currency }),
+			pageSize: 6,
+		}),
+		placeholderData: keepPreviousData,
+	});
+	const items = recent.data?.items ?? [];
+
+	return (
+		<section className={cn(card, "p-5")}>
+			<div className="mb-3 flex items-center justify-between">
+				<h2 className="font-bold">Derniers trades</h2>
+				<Link
+					href="/trades"
+					className="text-primary inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+				>
+					Tout voir
+					<ArrowRight className="size-4" />
+				</Link>
+			</div>
+			{items.length === 0 ? (
+				<p className="text-muted-foreground py-6 text-center text-sm">
+					Aucun trade.
+				</p>
+			) : (
+				<ul className="divide-border -mx-2 divide-y">
+					{items.map((t) => (
+						<li key={t.id}>
+							<Link
+								href={`/trades/${t.id}`}
+								className="hover:bg-muted/50 flex items-center gap-3 rounded-lg px-2 py-2.5"
+							>
+								<div className="min-w-0 flex-1">
+									<div className="flex items-center gap-2">
+										<span className="truncate font-semibold">{t.symbol}</span>
+										<SideBadge side={t.side} />
+									</div>
+									<p className="text-muted-foreground text-xs">
+										{dayLabel(t.day)}
+									</p>
+								</div>
+								{t.pnl === null ? (
+									<span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-semibold">
+										En cours
+									</span>
+								) : (
+									<span
+										className={cn(
+											"text-sm font-semibold tabular-nums",
+											pnlTone(t.pnl),
+										)}
+									>
+										{money(t.pnl, t.currency, { signed: true })}
+									</span>
+								)}
+							</Link>
+						</li>
+					))}
+				</ul>
+			)}
+		</section>
+	);
+}
+
+/** Premiers pas : créer un compte, puis saisir un premier trade. */
+function GettingStarted({ hasAccount }: { hasAccount: boolean }) {
+	const steps = [
+		{
+			done: hasAccount,
+			title: "Crée ton compte de trading",
+			text: "Perso, challenge ou compte financé de prop firm.",
+			href: "/comptes?nouveau=1" as Route,
+			cta: "Créer un compte",
+			icon: Wallet,
+		},
+		{
+			done: false,
+			title: "Saisis ton premier trade",
+			text: "Symbole, sens, date et résultat\u00a0: 20 secondes.",
+			href: "/trades/nouveau" as Route,
+			cta: "Ajouter un trade",
+			icon: Plus,
+		},
+	];
+	const current = steps.findIndex((st) => !st.done);
+	return (
+		<div>
+			<PageHeader
+				title="Bienvenue 👋"
+				description="Deux étapes, et ton tableau de bord se remplit tout seul."
+			/>
+			<div className={cn(card, "divide-border divide-y")}>
+				{steps.map((st, i) => (
+					<div
+						key={st.title}
+						className="flex flex-wrap items-center gap-4 p-5 sm:p-6"
+					>
+						<div
+							className={cn(
+								"flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+								st.done
+									? "bg-gain-fill/15 text-gain"
+									: i === current
+										? "bg-primary text-primary-foreground"
+										: "bg-muted text-muted-foreground",
+							)}
+						>
+							{st.done ? <Check className="size-5" /> : i + 1}
+						</div>
+						<div className="min-w-48 flex-1">
+							<p
+								className={cn(
+									"font-bold",
+									st.done && "text-muted-foreground line-through",
+								)}
+							>
+								{st.title}
+							</p>
+							<p className="text-muted-foreground text-sm">{st.text}</p>
+						</div>
+						{i === current && (
+							<Link href={st.href} className={buttonPrimary}>
+								<st.icon className="size-4" />
+								{st.cta}
+							</Link>
+						)}
+					</div>
+				))}
+			</div>
+			<div className="text-muted-foreground mt-6 flex items-center gap-2 text-sm">
+				<LineChart className="size-4" />
+				Ensuite&nbsp;: résultat net, taux de réussite, courbe et calendrier de
+				tes trades.
+			</div>
+		</div>
+	);
+}

@@ -1,0 +1,129 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "088dd6e5-419e-4325-865d-61166626151f",
+  "prevIds": [
+    "89e7d832-9437-4524-a63c-3bc4c3144573"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "account_kind"
+      ],
+      "writes": [
+        "s|enum|public.account_kind",
+        "n|enum|public.account_kind",
+        "e|enum|public.account_kind",
+        "n|type|public.account_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trading_account",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.trading_account.kind",
+        "n|col|public.trading_account.kind",
+        "e|col|public.trading_account.kind"
+      ],
+      "reads": [
+        "n|tbl|public.trading_account",
+        "n|sch|public",
+        "n|enum|public.account_kind"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "quantity"
+      ],
+      "writes": [
+        "s|colprop|public.trade.quantity.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public",
+        "n|col|public.trade.quantity"
+      ],
+      "sqlHash": "3356ae7fd43abe3a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "entry_price"
+      ],
+      "writes": [
+        "s|colprop|public.trade.entry_price.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public",
+        "n|col|public.trade.entry_price"
+      ],
+      "sqlHash": "cd5dca2a18bfbc1a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "account_kind",
+        "values": [
+          "personal",
+          "prop_challenge",
+          "prop_funded",
+          "demo"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trading_account",
+        "name": "kind",
+        "type": "account_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'personal'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"trade\",\"quantity\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"trade\",\"entry_price\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

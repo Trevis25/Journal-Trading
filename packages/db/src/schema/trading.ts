@@ -34,6 +34,13 @@ export const assetClass = pgEnum("asset_class", [
 	"indices",
 	"commodities",
 ]);
+/** Nature du compte : perso, prop firm (challenge ou financé) ou démo. */
+export const accountKind = pgEnum("account_kind", [
+	"personal",
+	"prop_challenge",
+	"prop_funded",
+	"demo",
+]);
 
 /** Compte de trading (broker, prop firm, démo…). */
 export const tradingAccount = pgTable(
@@ -44,6 +51,8 @@ export const tradingAccount = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
 		name: text("name").notNull(),
+		kind: accountKind("kind").default("personal").notNull(),
+		/** Broker ou prop firm (texte libre : « FTMO », « IC Markets »…). */
 		broker: text("broker"),
 		currency: text("currency").default("USD").notNull(),
 		initialBalance: money("initial_balance").default("0").notNull(),
@@ -92,12 +101,15 @@ export const trade = pgTable(
 		status: tradeStatus("status").default("open").notNull(),
 		openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
 		closedAt: timestamp("closed_at", { withTimezone: true }),
-		quantity: price("quantity").notNull(),
-		entryPrice: price("entry_price").notNull(),
+		/** Taille de position (lots, contrats, unités). Facultative en saisie manuelle. */
+		quantity: price("quantity"),
+		entryPrice: price("entry_price"),
 		exitPrice: price("exit_price"),
 		stopLoss: price("stop_loss"),
 		takeProfit: price("take_profit"),
+		/** Commissions et swaps, déjà déduits de pnl. */
 		fees: money("fees").default("0").notNull(),
+		/** Résultat net (après frais) dans la devise du compte. Null tant que le trade est ouvert. */
 		pnl: money("pnl"),
 		/** Résultat exprimé en multiples du risque initial. */
 		rMultiple: numeric("r_multiple", { precision: 10, scale: 2 }),

@@ -1,0 +1,486 @@
+"use client";
+
+import { cn } from "@journal-trading/ui/lib/utils";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	ChevronLeft,
+	ChevronRight,
+	ListChecks,
+	NotebookPen,
+	Plus,
+	X,
+} from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import {
+	dayLabel,
+	money,
+	number,
+	percent,
+	pnlTone,
+	rMultiple,
+	timeLabel,
+} from "@/lib/format";
+import { browserTimezone, type TradeRow } from "@/lib/trading";
+import { useTRPC } from "@/utils/trpc";
+
+import {
+	buttonGhost,
+	buttonPrimary,
+	buttonSecondary,
+	card,
+	EmptyState,
+	input,
+	PageHeader,
+	SideBadge,
+	select,
+} from "./ui";
+
+const RESULTS = [
+	{ value: "", label: "Tous les résultats" },
+	{ value: "win", label: "Gagnants" },
+	{ value: "loss", label: "Perdants" },
+	{ value: "breakeven", label: "À zéro" },
+	{ value: "open", label: "En cours" },
+] as const;
+type Result = Exclude<(typeof RESULTS)[number]["value"], "">;
+
+const SIDE_FILTERS = [
+	{ value: "", label: "Long et short" },
+	{ value: "long", label: "Long" },
+	{ value: "short", label: "Short" },
+] as const;
+
+const isDay = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+export function TradeList() {
+	const trpc = useTRPC();
+	const router = useRouter();
+	const pathname = usePathname();
+	const params = useSearchParams();
+	const [tz] = useState(browserTimezone);
+
+	// Les filtres vivent dans l'URL : partageables, et le calendrier peut y renvoyer.
+	const filters = {
+		compte: params.get("compte") ?? "",
+		resultat: params.get("resultat") ?? "",
+		sens: params.get("sens") ?? "",
+		symbole: params.get("symbole") ?? "",
+		du: params.get("du") ?? "",
+		au: params.get("au") ?? "",
+		page: Math.max(1, Number(params.get("page")) || 1),
+	};
+
+	function setFilter(key: string, value: string) {
+		const next = new URLSearchParams(params.toString());
+		if (value) next.set(key, value);
+		else next.delete(key);
+		if (key !== "page") next.delete("page");
+		const qs = next.toString();
+		router.replace((qs ? `${pathname}?${qs}` : pathname) as Route, {
+			scroll: false,
+		});
+	}
+
+	// Recherche de symbole : on attend une courte pause avant de filtrer.
+	const [symbol, setSymbol] = useState(filters.symbole);
+	const pushedSymbol = useRef(filters.symbole);
+	useEffect(() => {
+		// Changement venu d'ailleurs (« Effacer les filtres »…) : on resynchronise le champ.
+		if (filters.symbole !== pushedSymbol.current) {
+			pushedSymbol.current = filters.symbole;
+			setSymbol(filters.symbole);
+		}
+	}, [filters.symbole]);
+	useEffect(() => {
+		const value = symbol.trim();
+		if (value === pushedSymbol.current) return;
+		const t = setTimeout(() => {
+			pushedSymbol.current = value;
+			setFilter("symbole", value);
+		}, 300);
+		return () => clearTimeout(t);
+	});
+
+	const accounts = useQuery(trpc.accounts.list.queryOptions());
+	const resultFilter = RESULTS.some((r) => r.value === filters.resultat)
+		? (filters.resultat as Result | "")
+		: "";
+	const sideFilter =
+		filters.sens === "long" || filters.sens === "short" ? filters.sens : "";
+	const accountFilter = accounts.data?.some((a) => a.id === filters.compte)
+		? filters.compte
+		: "";
+
+	const trades = useQuery({
+		...trpc.trades.list.queryOptions({
+			tz,
+			accountId: accountFilter || undefined,
+			result: resultFilter || undefined,
+			side: sideFilter || undefined,
+			symbol: filters.symbole || undefined,
+			from: isDay(filters.du) ? filters.du : undefined,
+			to: isDay(filters.au) ? filters.au : undefined,
+			page: filters.page,
+		}),
+		placeholderData: keepPreviousData,
+		enabled: accounts.isSuccess,
+	});
+
+	const hasFilters = !!(
+		filters.compte ||
+		filters.resultat ||
+		filters.sens ||
+		filters.symbole ||
+		filters.du ||
+		filters.au
+	);
+	const data = trades.data;
+	const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+	const multiAccount = (accounts.data?.length ?? 0) > 1;
+
+	const periodLabel = useMemo(() => {
+		if (!isDay(filters.du) && !isDay(filters.au)) return null;
+		if (filters.du && filters.du === filters.au)
+			return `du ${dayLabel(filters.du)}`;
+		return [
+			isDay(filters.du) ? `du ${dayLabel(filters.du)}` : "",
+			isDay(filters.au) ? `au ${dayLabel(filters.au)}` : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+	}, [filters.du, filters.au]);
+
+	if (accounts.isSuccess && accounts.data.length === 0) {
+		return (
+			<div>
+				<PageHeader title="Trades" />
+				<EmptyState
+					icon={<ListChecks className="size-6" />}
+					title="Commence par créer un compte"
+					description="Tes trades seront rangés par compte&nbsp;: perso, challenge ou compte financé."
+					action={
+						<Link href="/comptes?nouveau=1" className={buttonPrimary}>
+							Créer un compte
+						</Link>
+					}
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<div>
+			<PageHeader
+				title="Trades"
+				description={
+					periodLabel
+						? `Trades ${periodLabel}`
+						: "Tout ton historique, filtrable."
+				}
+				actions={
+					<Link href="/trades/nouveau" className={buttonPrimary}>
+						<Plus className="size-4" />
+						Nouveau trade
+					</Link>
+				}
+			/>
+
+			{/* Filtres : une seule rangée au-dessus de la liste */}
+			<div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.2fr)_auto_auto]">
+				<select
+					aria-label="Compte"
+					className={select}
+					value={accountFilter}
+					onChange={(e) => setFilter("compte", e.target.value)}
+				>
+					<option value="">Tous les comptes</option>
+					{accounts.data?.map((a) => (
+						<option key={a.id} value={a.id}>
+							{a.name}
+						</option>
+					))}
+				</select>
+				<select
+					aria-label="Résultat"
+					className={select}
+					value={resultFilter}
+					onChange={(e) => setFilter("resultat", e.target.value)}
+				>
+					{RESULTS.map((r) => (
+						<option key={r.value} value={r.value}>
+							{r.label}
+						</option>
+					))}
+				</select>
+				<select
+					aria-label="Sens"
+					className={select}
+					value={sideFilter}
+					onChange={(e) => setFilter("sens", e.target.value)}
+				>
+					{SIDE_FILTERS.map((s) => (
+						<option key={s.value} value={s.value}>
+							{s.label}
+						</option>
+					))}
+				</select>
+				<input
+					aria-label="Symbole"
+					type="search"
+					className={input}
+					placeholder="Symbole…"
+					value={symbol}
+					onChange={(e) => setSymbol(e.target.value)}
+				/>
+				<input
+					aria-label="Du"
+					type="date"
+					className={cn(input, "min-w-0 lg:w-40")}
+					value={isDay(filters.du) ? filters.du : ""}
+					max={isDay(filters.au) ? filters.au : undefined}
+					onChange={(e) => setFilter("du", e.target.value)}
+				/>
+				<input
+					aria-label="Au"
+					type="date"
+					className={cn(input, "min-w-0 lg:w-40")}
+					value={isDay(filters.au) ? filters.au : ""}
+					min={isDay(filters.du) ? filters.du : undefined}
+					onChange={(e) => setFilter("au", e.target.value)}
+				/>
+			</div>
+
+			{/* Résumé des trades filtrés, par devise */}
+			<div className="mb-4 flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+				{data?.summary.map((s) => (
+					<p key={s.currency} className="text-muted-foreground">
+						<span className="text-foreground font-semibold">
+							{number(s.count)} trade{s.count > 1 ? "s" : ""}
+						</span>
+						{data.summary.length > 1 && ` en ${s.currency}`} · Résultat net{" "}
+						<span className={cn("font-semibold", pnlTone(s.netPnl))}>
+							{money(s.netPnl, s.currency, { signed: true })}
+						</span>
+						{s.closed > 0 && <> · {percent(s.wins / s.closed)} de réussite</>}
+					</p>
+				))}
+				{hasFilters && (
+					<button
+						type="button"
+						className={cn(buttonGhost, "h-8 px-2.5")}
+						onClick={() => router.replace(pathname as Route, { scroll: false })}
+					>
+						<X className="size-4" />
+						Effacer les filtres
+					</button>
+				)}
+			</div>
+
+			{trades.isPending && (
+				<div className="bg-muted/60 h-80 animate-pulse rounded-2xl" />
+			)}
+
+			{data && data.items.length === 0 && (
+				<EmptyState
+					icon={<ListChecks className="size-6" />}
+					title={
+						hasFilters
+							? "Aucun trade pour ces filtres"
+							: "Aucun trade pour l'instant"
+					}
+					description={
+						hasFilters
+							? "Élargis ta recherche ou efface les filtres."
+							: "Saisis ton premier trade\u00a0: ça prend 20 secondes."
+					}
+					action={
+						hasFilters ? (
+							<button
+								type="button"
+								className={buttonSecondary}
+								onClick={() => router.replace(pathname as Route)}
+							>
+								Effacer les filtres
+							</button>
+						) : (
+							<Link href="/trades/nouveau" className={buttonPrimary}>
+								<Plus className="size-4" />
+								Ajouter un trade
+							</Link>
+						)
+					}
+				/>
+			)}
+
+			{data && data.items.length > 0 && (
+				<div
+					className={cn(
+						card,
+						"overflow-hidden transition-opacity",
+						trades.isPlaceholderData && "opacity-60",
+					)}
+				>
+					{/* Écran large : tableau */}
+					<table className="hidden w-full text-sm md:table">
+						<thead>
+							<tr className="border-border text-muted-foreground border-b text-left text-xs">
+								<th className="px-4 py-3 font-medium">Date</th>
+								<th className="px-4 py-3 font-medium">Symbole</th>
+								{multiAccount && (
+									<th className="px-4 py-3 font-medium">Compte</th>
+								)}
+								<th className="px-4 py-3 text-right font-medium">
+									Entrée → sortie
+								</th>
+								<th className="px-4 py-3 text-right font-medium">R</th>
+								<th className="px-4 py-3 text-right font-medium">
+									Résultat net
+								</th>
+							</tr>
+						</thead>
+						<tbody className="tabular-nums">
+							{data.items.map((t) => (
+								<tr
+									key={t.id}
+									className="border-border hover:bg-muted/50 cursor-pointer border-b last:border-0"
+									onClick={() => router.push(`/trades/${t.id}`)}
+								>
+									<td className="px-4 py-3 whitespace-nowrap">
+										<span className="font-medium">{dayLabel(t.day)}</span>
+										<span className="text-muted-foreground ml-2 text-xs">
+											{timeLabel(t.closedAt ?? t.openedAt)}
+										</span>
+									</td>
+									<td className="px-4 py-3">
+										<div className="flex items-center gap-2">
+											<Link
+												href={`/trades/${t.id}`}
+												className="font-semibold hover:underline"
+												onClick={(e) => e.stopPropagation()}
+											>
+												{t.symbol}
+											</Link>
+											<SideBadge side={t.side} />
+											{t.hasNotes && (
+												<NotebookPen
+													className="text-muted-foreground size-3.5"
+													aria-label="Avec notes"
+												/>
+											)}
+										</div>
+									</td>
+									{multiAccount && (
+										<td className="text-muted-foreground max-w-40 truncate px-4 py-3">
+											{t.accountName}
+										</td>
+									)}
+									<td className="text-muted-foreground px-4 py-3 text-right whitespace-nowrap">
+										<Prices trade={t} />
+									</td>
+									<td className="px-4 py-3 text-right whitespace-nowrap">
+										{t.rMultiple === null ? (
+											<span className="text-muted-foreground">—</span>
+										) : (
+											rMultiple(t.rMultiple)
+										)}
+									</td>
+									<td className="px-4 py-3 text-right font-semibold whitespace-nowrap">
+										<Pnl trade={t} />
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+
+					{/* Mobile : liste */}
+					<ul className="divide-border divide-y md:hidden">
+						{data.items.map((t) => (
+							<li key={t.id}>
+								<Link
+									href={`/trades/${t.id}`}
+									className="hover:bg-muted/50 flex items-center gap-3 px-4 py-3"
+								>
+									<div className="min-w-0 flex-1">
+										<div className="flex items-center gap-2">
+											<span className="font-semibold">{t.symbol}</span>
+											<SideBadge side={t.side} />
+										</div>
+										<p className="text-muted-foreground truncate text-xs">
+											{dayLabel(t.day)} · {timeLabel(t.closedAt ?? t.openedAt)}
+											{multiAccount && ` · ${t.accountName}`}
+										</p>
+									</div>
+									<div className="text-right text-sm font-semibold tabular-nums">
+										<Pnl trade={t} />
+										{t.rMultiple !== null && (
+											<p className="text-muted-foreground text-xs font-normal">
+												{rMultiple(t.rMultiple)}
+											</p>
+										)}
+									</div>
+								</Link>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+
+			{data && pages > 1 && (
+				<div className="mt-4 flex items-center justify-between gap-3 text-sm">
+					<p className="text-muted-foreground">
+						Page {filters.page} sur {pages}
+					</p>
+					<div className="flex gap-2">
+						<button
+							type="button"
+							className={buttonSecondary}
+							disabled={filters.page <= 1}
+							onClick={() => setFilter("page", String(filters.page - 1))}
+						>
+							<ChevronLeft className="size-4" />
+							Précédente
+						</button>
+						<button
+							type="button"
+							className={buttonSecondary}
+							disabled={filters.page >= pages}
+							onClick={() => setFilter("page", String(filters.page + 1))}
+						>
+							Suivante
+							<ChevronRight className="size-4" />
+						</button>
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}
+
+function Prices({ trade: t }: { trade: TradeRow }) {
+	if (t.entryPrice === null) return <span>—</span>;
+	return (
+		<>
+			{number(t.entryPrice, 5)}
+			{t.exitPrice !== null && <> → {number(t.exitPrice, 5)}</>}
+		</>
+	);
+}
+
+function Pnl({ trade: t }: { trade: TradeRow }) {
+	if (t.status === "open" || t.pnl === null) {
+		return (
+			<span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-semibold">
+				En cours
+			</span>
+		);
+	}
+	return (
+		<span className={pnlTone(t.pnl)}>
+			{money(t.pnl, t.currency, { signed: true })}
+		</span>
+	);
+}
