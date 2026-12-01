@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { buttonPrimary } from "./app/ui";
 import { Logo } from "./brand/logo";
@@ -13,13 +14,25 @@ import UserMenu from "./user-menu";
 
 const NAV: { href: Route; label: string }[] = [
 	{ href: "/dashboard", label: "Tableau de bord" },
+	{ href: "/journal", label: "Journal" },
 	{ href: "/trades", label: "Trades" },
+	{ href: "/emotions", label: "Émotions" },
 	{ href: "/comptes", label: "Comptes" },
 ];
 
 /** En-tête de l'espace connecté : navigation et bouton « Nouveau trade ». */
 export default function Header() {
 	const pathname = usePathname();
+	const mobileNav = useRef<HTMLElement>(null);
+
+	// Sur mobile, le menu défile : on y fait apparaître la page en cours.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: à relancer à chaque changement de page.
+	useEffect(() => {
+		mobileNav.current
+			?.querySelector('[aria-current="page"]')
+			?.scrollIntoView({ block: "nearest", inline: "center" });
+	}, [pathname]);
+
 	const isActive = (href: string) =>
 		href === "/trades"
 			? pathname === "/trades" ||
@@ -66,6 +79,7 @@ export default function Header() {
 				</div>
 			</div>
 			<nav
+				ref={mobileNav}
 				className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 md:hidden"
 				aria-label="Menu"
 			>

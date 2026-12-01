@@ -11,6 +11,7 @@ import { dayLabel, money, pnlTone, toDayKey } from "@/lib/format";
 import { browserTimezone, type Scope } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
+import { ScoreBadge, scoreTone } from "../checkin";
 import { buttonGhost, card } from "../ui";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -151,11 +152,18 @@ export function PnlCalendar({
 							if (d) {
 								acc.pnl += d.pnl;
 								acc.trades += d.trades;
+								if (d.avgScore !== null) {
+									acc.scoreSum += d.avgScore * d.scored;
+									acc.scored += d.scored;
+								}
 							}
 							return acc;
 						},
-						{ pnl: 0, trades: 0 },
+						{ pnl: 0, trades: 0, scoreSum: 0, scored: 0 },
 					);
+					const weekScore = totals.scored
+						? Math.round(totals.scoreSum / totals.scored)
+						: null;
 					return (
 						<div key={week.find(Boolean) ?? w} className="contents">
 							{week.map((day, i) => {
@@ -170,15 +178,23 @@ export function PnlCalendar({
 								const dayNumber = Number(day.slice(8));
 								const content = (
 									<>
-										<span
-											className={cn(
-												"text-[11px] font-semibold",
-												day === today
-													? "bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full"
-													: "text-muted-foreground",
+										<span className="flex items-start justify-between gap-1">
+											<span
+												className={cn(
+													"text-[11px] font-semibold",
+													day === today
+														? "bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full"
+														: "text-muted-foreground",
+												)}
+											>
+												{dayNumber}
+											</span>
+											{d && d.avgScore !== null && (
+												<ScoreBadge
+													score={d.avgScore}
+													className="hidden min-w-0 px-1.5 text-[10px] sm:inline-flex"
+												/>
 											)}
-										>
-											{dayNumber}
 										</span>
 										{d && (
 											<span className="mt-auto block text-right">
@@ -214,7 +230,7 @@ export function PnlCalendar({
 									<Link
 										key={day}
 										href={dayHref(day)}
-										aria-label={`${dayLabel(day)} : ${money(d.pnl, currency, { signed: true })}, ${d.trades} trade${d.trades > 1 ? "s" : ""}. Voir les trades.`}
+										aria-label={`${dayLabel(day)} : ${money(d.pnl, currency, { signed: true })}, ${d.trades} trade${d.trades > 1 ? "s" : ""}${d.avgScore !== null ? `, score moyen ${d.avgScore}` : ""}. Voir les trades.`}
 										className={cn(
 											base,
 											"hover:ring-primary/30 transition hover:ring-2",
@@ -253,6 +269,16 @@ export function PnlCalendar({
 										<span className="text-muted-foreground text-[11px]">
 											{totals.trades} trade{totals.trades > 1 ? "s" : ""}
 										</span>
+										{weekScore !== null && (
+											<span
+												className={cn(
+													"text-[11px] font-semibold",
+													scoreTone(weekScore),
+												)}
+											>
+												Score {weekScore}
+											</span>
+										)}
 									</>
 								) : (
 									<span className="text-muted-foreground text-sm">—</span>

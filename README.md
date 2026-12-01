@@ -50,16 +50,16 @@ legacy/           Ancien site statique
 
 ## Base de données
 
-| Domaine                | Tables                                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                                  |
-| Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)                         |
-| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                                |
-| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                               |
-| Trading                | `trading_account` (perso, challenge, financé, démo), `setup`, `trade`, `trade_attachment`, `tag`, `trade_tag` |
-| Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (émotions avant, pendant et après un trade)                |
-| IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)                         |
-| Notifications          | `notification`, `notification_preference`                                                                     |
+| Domaine                | Tables                                                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                                                           |
+| Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)                                                  |
+| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                                                         |
+| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                                                        |
+| Trading                | `trading_account` (perso, challenge, financé, démo), `setup`, `trade` (avec check-in et score), `trade_attachment`, `tag`, `trade_tag` |
+| Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (check-ins hors trade, pas encore utilisé)                                          |
+| IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)                                                  |
+| Notifications          | `notification`, `notification_preference`                                                                                              |
 
 Workflow des migrations :
 
@@ -149,6 +149,32 @@ Règles de calcul :
 - Les statistiques ne mélangent jamais deux devises : « tous les comptes » existe par devise.
 - Un compte archivé n'est plus proposé à la saisie, mais ses trades restent dans les stats.
 - Le calcul des indicateurs est une fonction pure : `packages/api/src/stats.ts`.
+
+### Psychologie (phase 2)
+
+| Page        | Contenu                                                                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `/journal`  | Avant la séance : piège n°1 (onboarding), plan, humeur, énergie, sommeil. Après : bilan, trades perdants et leur raison |
+| `/emotions` | Coût des émotions : trades émotionnels vs calmes, résultats par émotion, score, jour et heure                           |
+
+Le formulaire de trade contient un **check-in émotionnel** : émotion avant d'entrer, intensité (1 à 5),
+plan suivi, stop placé, taille respectée, sortie conforme, ressenti après la sortie. Il est stocké sur
+la ligne `trade` (`emotion_before`, `emotion_intensity`, `followed_plan`…).
+
+**Score sur 100** (`packages/api/src/score.ts`, module pur partagé par l'API et le formulaire) :
+
+| Partie      | Poids | Critères                                                                          |
+| ----------- | ----- | --------------------------------------------------------------------------------- |
+| Discipline  | 40    | plan suivi (10), stop placé (10), taille respectée (10)                           |
+| Psychologie | 40    | émotion (25 : calme ou confiant en haut, FOMO ou revanche en bas), intensité (15) |
+| Exécution   | 20    | sortie conforme (10), R obtenu par rapport au R visé (10)                         |
+
+- Il note le comportement, pas le résultat : un trade perdant mais discipliné peut dépasser 80.
+- Un critère non renseigné ne compte pas : chaque partie est ramenée à son poids d'après les
+  critères répondus. Sans émotion déclarée, pas de score.
+- Le R visé vient du take profit. Les règles du setup (10 points de discipline) arriveront avec les setups.
+- Le score est recalculé et enregistré à chaque modification du trade (`score`, `score_discipline`…).
+- Les émotions « à risque » (FOMO, revanche, euphorie, peur, ennui) alimentent le coût des émotions.
 
 ### Paiement (Whop)
 

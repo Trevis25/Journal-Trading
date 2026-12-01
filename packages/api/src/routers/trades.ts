@@ -5,11 +5,18 @@ import {
 	tradingAccount,
 } from "@journal-trading/db/schema/index";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, ilike, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Context } from "../context";
 import { paidProcedure, router } from "../index";
+import {
+	computeR,
+	computeRTarget,
+	EMOTIONS_AFTER,
+	EMOTIONS_BEFORE,
+	scoreTrade,
+} from "../score";
 import {
 	CURRENCIES,
 	escapeLike,
@@ -47,6 +54,15 @@ const tradeInput = z
 		/** Commissions et swaps (négatif si c'est un crédit). */
 		fees: amount(1e15),
 		notes: z.string().trim().max(5000).nullable(),
+
+		// Check-in émotionnel (facultatif : sans émotion déclarée, pas de score).
+		emotionBefore: z.enum(EMOTIONS_BEFORE).nullable().default(null),
+		emotionAfter: z.enum(EMOTIONS_AFTER).nullable().default(null),
+		emotionIntensity: z.number().int().min(1).max(5).nullable().default(null),
+		followedPlan: z.boolean().nullable().default(null),
+		stopPlaced: z.boolean().nullable().default(null),
+		sizeRespected: z.boolean().nullable().default(null),
+		exitAsPlanned: z.boolean().nullable().default(null),
 	})
 	.superRefine((v, ctx) => {
 		if (v.status === "closed" && v.grossPnl === null) {
@@ -68,22 +84,45 @@ type TradeInput = z.infer<typeof tradeInput>;
 
 const dec = (n: number | null) => (n === null ? null : String(n));
 
-/**
- * R multiple calculé sur les prix : (sortie − entrée) ÷ (entrée − stop), signé selon le sens.
- * Il ne dépend ni de la taille ni de la valeur du point, donc marche pour tous les marchés.
- */
-function rMultiple(input: TradeInput) {
-	const { entryPrice: entry, exitPrice: exit, stopLoss: stop } = input;
-	if (entry === null || exit === null || stop === null || entry === stop)
-		return null;
-	const direction = input.side === "long" ? 1 : -1;
-	const r = round2((direction * (exit - entry)) / Math.abs(entry - stop));
-	return Math.abs(r) < 1e7 ? r : null;
+type ScoreSource = {
+	status: "open" | "closed" | "canceled";
+	side: "long" | "short";
+	entryPrice: number | null;
+	stopLoss: number | null;
+	takeProfit: number | null;
+	rMultiple: number | null;
+	emotionBefore: (typeof EMOTIONS_BEFORE)[number] | null;
+	emotionIntensity: number | null;
+	followedPlan: boolean | null;
+	stopPlaced: boolean | null;
+	sizeRespected: boolean | null;
+	exitAsPlanned: boolean | null;
+};
+
+/** Score d'un trade (enregistré ou en cours d'enregistrement). */
+function scoreOf(t: ScoreSource) {
+	return scoreTrade({
+		closed: t.status === "closed",
+		emotionBefore: t.emotionBefore,
+		intensity: t.emotionIntensity,
+		followedPlan: t.followedPlan,
+		stopPlaced: t.stopPlaced,
+		sizeRespected: t.sizeRespected,
+		exitAsPlanned: t.exitAsPlanned,
+		rMultiple: t.rMultiple,
+		rTarget: computeRTarget(t.side, t.entryPrice, t.takeProfit, t.stopLoss),
+	});
 }
 
 function toRow(input: TradeInput) {
 	const closed = input.status === "closed";
-	const r = closed ? rMultiple(input) : null;
+	const r = closed
+		? computeR(input.side, input.entryPrice, input.exitPrice, input.stopLoss)
+		: null;
+	// Un stop renseigné vaut « stop placé », sauf réponse contraire.
+	const stopPlaced =
+		input.stopPlaced ?? (input.stopLoss !== null ? true : null);
+	const score = scoreOf({ ...input, rMultiple: r, stopPlaced });
 	return {
 		accountId: input.accountId,
 		symbol: input.symbol,
@@ -101,6 +140,17 @@ function toRow(input: TradeInput) {
 		pnl: closed ? round2((input.grossPnl ?? 0) - input.fees).toFixed(2) : null,
 		rMultiple: r === null ? null : r.toFixed(2),
 		notes: input.notes || null,
+		emotionBefore: input.emotionBefore,
+		emotionAfter: input.emotionAfter,
+		emotionIntensity: input.emotionIntensity,
+		followedPlan: input.followedPlan,
+		stopPlaced,
+		sizeRespected: input.sizeRespected,
+		exitAsPlanned: input.exitAsPlanned,
+		score: score.total,
+		scoreDiscipline: score.parts.discipline?.score ?? null,
+		scorePsychology: score.parts.psychology?.score ?? null,
+		scoreExecution: score.parts.execution?.score ?? null,
 	};
 }
 
@@ -138,12 +188,31 @@ const listInput = z.object({
 	side: z.enum(tradeSide.enumValues).optional(),
 	result: z.enum(["win", "loss", "breakeven", "open"]).optional(),
 	symbol: z.string().trim().max(30).optional(),
+	/** Émotion avant le trade, ou « none » pour les trades sans check-in. */
+	emotion: z.enum([...EMOTIONS_BEFORE, "none"]).optional(),
+	/** Tranche de score, ou « none » pour les trades sans score. */
+	score: z.enum(["low", "mid", "high", "none"]).optional(),
 	/** Bornes incluses, en jours de l'utilisateur (AAAA-MM-JJ). */
 	from: z.iso.date().optional(),
 	to: z.iso.date().optional(),
 	page: z.number().int().min(1).max(10_000).default(1),
 	pageSize: z.number().int().min(1).max(100).default(PAGE_SIZE),
 });
+
+function scoreWhere(band: z.infer<typeof listInput>["score"]) {
+	switch (band) {
+		case "low":
+			return sql`${trade.score} < 50`;
+		case "mid":
+			return sql`${trade.score} >= 50 and ${trade.score} < 75`;
+		case "high":
+			return sql`${trade.score} >= 75`;
+		case "none":
+			return isNull(trade.score);
+		default:
+			return undefined;
+	}
+}
 
 function resultWhere(result: z.infer<typeof listInput>["result"]) {
 	switch (result) {
@@ -170,6 +239,12 @@ export const tradesRouter = router({
 			input.currency ? eq(tradingAccount.currency, input.currency) : undefined,
 			input.side ? eq(trade.side, input.side) : undefined,
 			resultWhere(input.result),
+			scoreWhere(input.score),
+			input.emotion === "none"
+				? isNull(trade.emotionBefore)
+				: input.emotion
+					? eq(trade.emotionBefore, input.emotion)
+					: undefined,
 			input.symbol
 				? ilike(trade.symbol, `%${escapeLike(input.symbol)}%`)
 				: undefined,
@@ -194,6 +269,8 @@ export const tradesRouter = router({
 					pnl: trade.pnl,
 					rMultiple: trade.rMultiple,
 					hasNotes: sql<boolean>`coalesce(length(${trade.notes}), 0) > 0`,
+					emotionBefore: trade.emotionBefore,
+					score: trade.score,
 					accountId: tradingAccount.id,
 					accountName: tradingAccount.name,
 					currency: tradingAccount.currency,
@@ -262,6 +339,12 @@ export const tradesRouter = router({
 		if (!t) throw notFound();
 		const fees = Number(t.fees);
 		const pnl = num(t.pnl);
+		const prices = {
+			entryPrice: num(t.entryPrice),
+			stopLoss: num(t.stopLoss),
+			takeProfit: num(t.takeProfit),
+			rMultiple: num(t.rMultiple),
+		};
 		return {
 			id: t.id,
 			accountId: t.accountId,
@@ -281,6 +364,15 @@ export const tradesRouter = router({
 			pnl,
 			rMultiple: num(t.rMultiple),
 			notes: t.notes,
+			emotionBefore: t.emotionBefore,
+			emotionAfter: t.emotionAfter,
+			emotionIntensity: t.emotionIntensity,
+			followedPlan: t.followedPlan,
+			stopPlaced: t.stopPlaced,
+			sizeRespected: t.sizeRespected,
+			exitAsPlanned: t.exitAsPlanned,
+			/** Détail du score, critère par critère. */
+			score: scoreOf({ ...t, ...prices }),
 		};
 	}),
 

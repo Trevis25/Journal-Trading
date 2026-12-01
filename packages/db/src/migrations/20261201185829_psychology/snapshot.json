@@ -1,0 +1,456 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3a491211-1109-48db-891c-adf0600bb3ac",
+  "prevIds": [
+    "088dd6e5-419e-4325-865d-61166626151f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "emotion_after"
+      ],
+      "writes": [
+        "s|enum|public.emotion_after",
+        "n|enum|public.emotion_after",
+        "e|enum|public.emotion_after",
+        "n|type|public.emotion_after"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "emotion_before"
+      ],
+      "writes": [
+        "s|enum|public.emotion_before",
+        "n|enum|public.emotion_before",
+        "e|enum|public.emotion_before",
+        "n|type|public.emotion_before"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "emotion_before"
+      ],
+      "writes": [
+        "s|col|public.trade.emotion_before",
+        "n|col|public.trade.emotion_before",
+        "e|col|public.trade.emotion_before"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public",
+        "n|enum|public.emotion_before"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "emotion_after"
+      ],
+      "writes": [
+        "s|col|public.trade.emotion_after",
+        "n|col|public.trade.emotion_after",
+        "e|col|public.trade.emotion_after"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public",
+        "n|enum|public.emotion_after"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "emotion_intensity"
+      ],
+      "writes": [
+        "s|col|public.trade.emotion_intensity",
+        "n|col|public.trade.emotion_intensity",
+        "e|col|public.trade.emotion_intensity"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "followed_plan"
+      ],
+      "writes": [
+        "s|col|public.trade.followed_plan",
+        "n|col|public.trade.followed_plan",
+        "e|col|public.trade.followed_plan"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "stop_placed"
+      ],
+      "writes": [
+        "s|col|public.trade.stop_placed",
+        "n|col|public.trade.stop_placed",
+        "e|col|public.trade.stop_placed"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "size_respected"
+      ],
+      "writes": [
+        "s|col|public.trade.size_respected",
+        "n|col|public.trade.size_respected",
+        "e|col|public.trade.size_respected"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "exit_as_planned"
+      ],
+      "writes": [
+        "s|col|public.trade.exit_as_planned",
+        "n|col|public.trade.exit_as_planned",
+        "e|col|public.trade.exit_as_planned"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "score"
+      ],
+      "writes": [
+        "s|col|public.trade.score",
+        "n|col|public.trade.score",
+        "e|col|public.trade.score"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "score_discipline"
+      ],
+      "writes": [
+        "s|col|public.trade.score_discipline",
+        "n|col|public.trade.score_discipline",
+        "e|col|public.trade.score_discipline"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "score_psychology"
+      ],
+      "writes": [
+        "s|col|public.trade.score_psychology",
+        "n|col|public.trade.score_psychology",
+        "e|col|public.trade.score_psychology"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade",
+        "score_execution"
+      ],
+      "writes": [
+        "s|col|public.trade.score_execution",
+        "n|col|public.trade.score_execution",
+        "e|col|public.trade.score_execution"
+      ],
+      "reads": [
+        "n|tbl|public.trade",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "emotion_after",
+        "values": [
+          "satisfied",
+          "relieved",
+          "indifferent",
+          "frustrated",
+          "angry"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "emotion_before",
+        "values": [
+          "calm",
+          "confident",
+          "neutral",
+          "bored",
+          "fear",
+          "greed",
+          "fomo",
+          "revenge"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "emotion_before",
+        "type": "emotion_before",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "emotion_after",
+        "type": "emotion_after",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "emotion_intensity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "followed_plan",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "stop_placed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "size_respected",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "exit_as_planned",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "score",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "score_discipline",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "score_psychology",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade",
+        "name": "score_execution",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

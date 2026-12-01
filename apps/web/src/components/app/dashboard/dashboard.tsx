@@ -2,10 +2,17 @@
 
 import { cn } from "@journal-trading/ui/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, LineChart, Plus, Wallet } from "lucide-react";
+import {
+	ArrowRight,
+	Check,
+	HeartPulse,
+	LineChart,
+	Plus,
+	Wallet,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
 	dayLabel,
@@ -18,61 +25,20 @@ import {
 import {
 	browserTimezone,
 	type DashboardStats,
-	type Period,
 	type Scope,
-	type ScopeOption,
-	scopeOptions,
-	storage,
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
-import {
-	buttonPrimary,
-	card,
-	EmptyState,
-	PageHeader,
-	Segmented,
-	SideBadge,
-	select,
-} from "../ui";
+import { scoreTone } from "../checkin";
+import { ScopeFilters, useScopeAndPeriod } from "../scope-filters";
+import { buttonPrimary, card, EmptyState, PageHeader, SideBadge } from "../ui";
 import { EquityChart } from "./equity-chart";
 import { PnlCalendar } from "./pnl-calendar";
 
-const PERIODS: { value: Period; label: React.ReactNode }[] = [
-	{ value: "30d", label: "30 jours" },
-	{ value: "90d", label: "90 jours" },
-	{
-		value: "ytd",
-		label: (
-			<>
-				{/* Sur mobile, l'année en chiffres tient dans la pastille. */}
-				<span className="sm:hidden">{new Date().getFullYear()}</span>
-				<span className="hidden sm:inline">Cette année</span>
-			</>
-		),
-	},
-	{ value: "all", label: "Tout" },
-];
-const SCOPE_KEY = "jt.dashboard.scope";
-const PERIOD_KEY = "jt.dashboard.period";
-
 export function Dashboard() {
 	const trpc = useTRPC();
-	const accounts = useQuery(trpc.accounts.list.queryOptions());
-	const [tz] = useState(browserTimezone);
-	const [scopeKey, setScopeKey] = useState<string | null>(null);
-	const [period, setPeriod] = useState<Period>("all");
-
-	// Préférences mémorisées dans ce navigateur (après le rendu serveur).
-	useEffect(() => {
-		setScopeKey(storage.get(SCOPE_KEY));
-		const p = storage.get(PERIOD_KEY);
-		if (PERIODS.some((x) => x.value === p)) setPeriod(p as Period);
-	}, []);
-
-	const options = scopeOptions(accounts.data ?? []);
-	const selected: ScopeOption | undefined =
-		options.find((o) => o.key === scopeKey) ?? options[0];
+	const filters = useScopeAndPeriod();
+	const { accounts, tz, selected, period } = filters;
 
 	const stats = useQuery({
 		...trpc.stats.dashboard.queryOptions({
@@ -127,36 +93,7 @@ export function Dashboard() {
 		<div>
 			<PageHeader title="Tableau de bord" />
 
-			{/* Filtres : ils s'appliquent à tout ce qui est en dessous */}
-			<div className="mb-5 flex flex-wrap items-center gap-3">
-				{options.length > 1 && (
-					<select
-						aria-label="Comptes affichés"
-						className={cn(select, "sm:w-auto sm:min-w-52")}
-						value={selected.key}
-						onChange={(e) => {
-							setScopeKey(e.target.value);
-							storage.set(SCOPE_KEY, e.target.value);
-						}}
-					>
-						{options.map((o) => (
-							<option key={o.key} value={o.key}>
-								{o.label}
-							</option>
-						))}
-					</select>
-				)}
-				<Segmented
-					fill
-					label="Période"
-					value={period}
-					onChange={(p) => {
-						setPeriod(p);
-						storage.set(PERIOD_KEY, p);
-					}}
-					options={PERIODS}
-				/>
-			</div>
+			<ScopeFilters state={filters} />
 
 			{!s ? (
 				<div className="bg-muted/60 h-72 animate-pulse rounded-2xl" />
@@ -168,6 +105,7 @@ export function Dashboard() {
 					)}
 				>
 					<Kpis stats={s} currency={currency} />
+					<EmotionCost stats={s} currency={currency} />
 					<EquityChart points={s.equity} currency={currency} />
 					<div className="grid items-start gap-4 lg:grid-cols-3">
 						<div className="lg:col-span-2">
@@ -215,6 +153,13 @@ function Kpis({
 					{s.expectancy !== null && (
 						<> · {m(s.expectancy, true)} en moyenne par trade</>
 					)}
+					{s.equity.length > 0 && (
+						<>
+							{" "}
+							· {s.winningDays} jour{s.winningDays > 1 ? "s" : ""} gagnant
+							{s.winningDays > 1 ? "s" : ""} sur {s.equity.length}
+						</>
+					)}
 					{s.openTrades > 0 && (
 						<>
 							{" "}
@@ -230,6 +175,25 @@ function Kpis({
 				</p>
 			</div>
 
+			<Tile
+				label="Score moyen"
+				value={s.avgScore === null ? "—" : `${s.avgScore} / 100`}
+				valueClassName={scoreTone(s.avgScore)}
+				hint={
+					s.scoredTrades
+						? `Sur ${s.scoredTrades} trade${s.scoredTrades > 1 ? "s" : ""} avec check-in. Il note ton comportement, pas ton résultat.`
+						: "Remplis le check-in émotionnel de tes trades pour obtenir ton score."
+				}
+			>
+				{s.avgScore !== null && (
+					<div className="bg-primary/15 mt-3 h-2 overflow-hidden rounded-full">
+						<div
+							className="bg-primary h-full rounded-full"
+							style={{ width: `${s.avgScore}%` }}
+						/>
+					</div>
+				)}
+			</Tile>
 			<Tile
 				label="Taux de réussite"
 				value={s.winRate === null ? "—" : percent(s.winRate)}
@@ -271,11 +235,11 @@ function Kpis({
 							? "∞"
 							: "—"
 				}
-				hint={
+				hint={`${
 					s.profitFactor === null && s.wins > 0
-						? "Aucune perte sur la période"
+						? "Aucune perte sur la période."
 						: "Gains ÷ pertes. Au-dessus de 1, tu gagnes de l'argent."
-				}
+				}${s.avgR !== null ? ` R moyen\u00a0: ${rMultiple(s.avgR)}.` : ""}`}
 			/>
 			<Tile
 				label="Gain moyen"
@@ -310,16 +274,76 @@ function Kpis({
 				}
 				hint="Plus forte baisse depuis un sommet. À surveiller en prop firm."
 			/>
-			<Tile
-				label="Jours gagnants"
-				value={s.equity.length ? `${s.winningDays} / ${s.equity.length}` : "—"}
-				hint={
-					s.avgR !== null
-						? `R moyen\u00a0: ${rMultiple(s.avgR)}`
-						: "Jours de trading finis dans le vert"
-				}
-			/>
 		</div>
+	);
+}
+
+/** Le lien avec l'argent : ce que les trades émotionnels ont coûté sur la période. */
+function EmotionCost({
+	stats: s,
+	currency,
+}: {
+	stats: DashboardStats;
+	currency: string;
+}) {
+	if (s.tradeCount === 0) return null;
+	if (s.scoredTrades === 0) {
+		return (
+			<Link
+				href="/trades?emotion=none"
+				className={cn(
+					card,
+					"hover:border-primary/40 flex flex-wrap items-center gap-3 p-5 transition",
+				)}
+			>
+				<HeartPulse className="text-primary size-5 shrink-0" />
+				<p className="min-w-48 flex-1 text-sm">
+					<span className="font-bold">
+						Découvre ce que tes émotions te coûtent.
+					</span>{" "}
+					<span className="text-muted-foreground">
+						Remplis le check-in émotionnel de tes trades (15 secondes chacun).
+					</span>
+				</p>
+				<ArrowRight className="text-primary size-4" />
+			</Link>
+		);
+	}
+	const cost = s.emotional.pnl;
+	return (
+		<Link
+			href="/emotions"
+			className={cn(
+				card,
+				"hover:border-primary/40 flex flex-wrap items-center gap-x-6 gap-y-2 p-5 transition",
+			)}
+		>
+			<div className="min-w-48 flex-1">
+				<p className="text-muted-foreground text-sm font-medium">
+					{cost < 0
+						? "Ce que tes émotions t'ont coûté"
+						: "Tes trades émotionnels"}
+				</p>
+				<p className={cn("mt-1 text-2xl font-bold", pnlTone(cost))}>
+					{money(cost, currency, { signed: true })}
+				</p>
+				<p className="text-muted-foreground mt-1 text-xs">
+					{s.emotional.trades} trade{s.emotional.trades > 1 ? "s" : ""} pris
+					sous FOMO, revanche, euphorie, peur ou ennui
+					{s.lowScore.trades > 0 && (
+						<>
+							{" "}
+							· trades notés sous 50&nbsp;:{" "}
+							{money(s.lowScore.pnl, currency, { signed: true })}
+						</>
+					)}
+				</p>
+			</div>
+			<span className="text-primary inline-flex items-center gap-1 text-sm font-semibold">
+				Voir le détail
+				<ArrowRight className="size-4" />
+			</span>
+		</Link>
 	);
 }
 
@@ -328,12 +352,14 @@ function Tile({
 	value,
 	hint,
 	tone,
+	valueClassName,
 	children,
 }: {
 	label: string;
 	value: string;
 	hint?: string;
 	tone?: "gain" | "loss";
+	valueClassName?: string;
 	children?: React.ReactNode;
 }) {
 	return (
@@ -344,6 +370,7 @@ function Tile({
 					"mt-1 text-2xl font-bold tracking-tight",
 					value !== "—" && tone === "gain" && "text-gain",
 					value !== "—" && tone === "loss" && "text-loss",
+					valueClassName,
 				)}
 			>
 				{value}

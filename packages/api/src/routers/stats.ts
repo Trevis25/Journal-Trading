@@ -3,7 +3,7 @@ import { and, asc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { paidProcedure, router } from "../index";
-import { computeStats } from "../stats";
+import { computeEmotionStats, computeStats } from "../stats";
 import {
 	round2,
 	scope,
@@ -50,6 +50,8 @@ export const statsRouter = router({
 						day: sql<string>`${day}::text`,
 						pnl: sql<number>`${trade.pnl}::float8`,
 						rMultiple: sql<number | null>`${trade.rMultiple}::float8`,
+						score: trade.score,
+						emotionBefore: trade.emotionBefore,
 					})
 					.from(trade)
 					.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
@@ -92,6 +94,9 @@ export const statsRouter = router({
 					day: sql<string>`${day}::text`,
 					pnl: sql<number>`sum(${trade.pnl})::float8`,
 					trades: sql<number>`count(*)::int`,
+					/** Score moyen des trades notés de ce jour, et combien sont notés. */
+					avgScore: sql<number | null>`round(avg(${trade.score}))::int`,
+					scored: sql<number>`count(${trade.score})::int`,
 				})
 				.from(trade)
 				.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
@@ -112,5 +117,31 @@ export const statsRouter = router({
 				netPnl: round2(days.reduce((s, d) => s + d.pnl, 0)),
 				tradeCount: days.reduce((s, d) => s + d.trades, 0),
 			};
+		}),
+
+	/** Coût des émotions : résultats par émotion, tranche de score, jour de la semaine et heure. */
+	emotions: paidProcedure
+		.input(z.object({ scope, tz: timezone, period: z.enum(PERIODS) }))
+		.query(async ({ ctx, input }) => {
+			const day = tradeDay(input.tz);
+			const since = periodStart(input.period, input.tz);
+			const rows = await ctx.db
+				.select({
+					pnl: sql<number>`${trade.pnl}::float8`,
+					score: trade.score,
+					emotionBefore: trade.emotionBefore,
+					weekday: sql<number>`extract(isodow from ${day})::int`,
+					hour: sql<number>`extract(hour from ${trade.openedAt} at time zone ${input.tz})::int`,
+				})
+				.from(trade)
+				.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
+				.where(
+					and(
+						scopeWhere(ctx.session.user.id, input.scope),
+						closed,
+						since ? sql`${day} >= ${since}` : undefined,
+					),
+				);
+			return computeEmotionStats(rows);
 		}),
 });

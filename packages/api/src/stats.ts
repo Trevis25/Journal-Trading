@@ -1,3 +1,9 @@
+import {
+	EMOTION_BEFORE_INFO,
+	type EmotionBefore,
+	type ScoreBand,
+	scoreBand,
+} from "./score";
 import { round2 } from "./trading";
 
 export type ClosedTrade = {
@@ -6,6 +12,8 @@ export type ClosedTrade = {
 	/** Résultat net (après frais). */
 	pnl: number;
 	rMultiple: number | null;
+	score?: number | null;
+	emotionBefore?: EmotionBefore | null;
 };
 
 /**
@@ -25,6 +33,10 @@ export function computeStats(trades: ClosedTrade[]) {
 	let maxDrawdown = 0;
 	let rSum = 0;
 	let rCount = 0;
+	let scoreSum = 0;
+	let scored = 0;
+	const lowScore = { trades: 0, pnl: 0 };
+	const emotional = { trades: 0, pnl: 0 };
 	const days = new Map<string, { pnl: number; trades: number }>();
 
 	for (const t of trades) {
@@ -46,6 +58,18 @@ export function computeStats(trades: ClosedTrade[]) {
 		if (t.rMultiple !== null) {
 			rSum += t.rMultiple;
 			rCount++;
+		}
+		if (t.score != null) {
+			scoreSum += t.score;
+			scored++;
+			if (t.score < 50) {
+				lowScore.trades++;
+				lowScore.pnl += t.pnl;
+			}
+		}
+		if (t.emotionBefore && EMOTION_BEFORE_INFO[t.emotionBefore].risky) {
+			emotional.trades++;
+			emotional.pnl += t.pnl;
 		}
 		const day = days.get(t.day) ?? { pnl: 0, trades: 0 };
 		day.pnl += t.pnl;
@@ -88,8 +112,127 @@ export function computeStats(trades: ClosedTrade[]) {
 		avgR: rCount ? round2(rSum / rCount) : null,
 		winningDays: equity.filter((d) => d.pnl > 0).length,
 		losingDays: equity.filter((d) => d.pnl < 0).length,
+		/** Score moyen des trades notés (sur 100). */
+		avgScore: scored ? Math.round(scoreSum / scored) : null,
+		scoredTrades: scored,
+		/** Trades notés sous 50 et leur résultat net. */
+		lowScore: { trades: lowScore.trades, pnl: round2(lowScore.pnl) },
+		/** Trades pris sous une émotion à risque (FOMO, revanche…) et leur résultat net. */
+		emotional: { trades: emotional.trades, pnl: round2(emotional.pnl) },
 		equity,
 	};
 }
+
+export type EmotionTrade = {
+	pnl: number;
+	score: number | null;
+	emotionBefore: EmotionBefore | null;
+	/** 1 = lundi … 7 = dimanche (jour du trade). */
+	weekday: number;
+	/** Heure d'ouverture, de 0 à 23. */
+	hour: number;
+};
+
+type Bucket = { trades: number; wins: number; pnl: number; losses: number };
+const bucket = (): Bucket => ({ trades: 0, wins: 0, pnl: 0, losses: 0 });
+function add(b: Bucket, pnl: number) {
+	b.trades++;
+	b.pnl += pnl;
+	if (pnl > 0) b.wins++;
+	if (pnl < 0) b.losses += pnl;
+}
+const out = (b: Bucket) => ({
+	trades: b.trades,
+	wins: b.wins,
+	pnl: round2(b.pnl),
+	/** Somme des seuls trades perdants (négative). */
+	losses: round2(b.losses),
+});
+
+/** Résultats ventilés par émotion, tranche de score, jour de la semaine et heure. Fonction pure. */
+export function computeEmotionStats(trades: EmotionTrade[]) {
+	const byEmotion = new Map<
+		EmotionBefore,
+		Bucket & { scoreSum: number; scored: number }
+	>();
+	const byBand = new Map<ScoreBand, Bucket>();
+	const byWeekday = new Map<number, Bucket>();
+	const byHour = new Map<number, Bucket>();
+	const all = bucket();
+	const emotional = bucket();
+	const composed = bucket();
+	let unchecked = 0;
+	let scoreSum = 0;
+	let scored = 0;
+
+	for (const t of trades) {
+		add(all, t.pnl);
+		if (t.emotionBefore) {
+			const e = byEmotion.get(t.emotionBefore) ?? {
+				...bucket(),
+				scoreSum: 0,
+				scored: 0,
+			};
+			add(e, t.pnl);
+			if (t.score !== null) {
+				e.scoreSum += t.score;
+				e.scored++;
+			}
+			byEmotion.set(t.emotionBefore, e);
+			add(
+				EMOTION_BEFORE_INFO[t.emotionBefore].risky ? emotional : composed,
+				t.pnl,
+			);
+		} else {
+			unchecked++;
+		}
+		if (t.score !== null) {
+			scoreSum += t.score;
+			scored++;
+			const band = scoreBand(t.score);
+			const b = byBand.get(band) ?? bucket();
+			add(b, t.pnl);
+			byBand.set(band, b);
+		}
+		const w = byWeekday.get(t.weekday) ?? bucket();
+		add(w, t.pnl);
+		byWeekday.set(t.weekday, w);
+		const h = byHour.get(t.hour) ?? bucket();
+		add(h, t.pnl);
+		byHour.set(t.hour, h);
+	}
+
+	return {
+		closedTrades: trades.length,
+		checkedTrades: trades.length - unchecked,
+		uncheckedTrades: unchecked,
+		avgScore: scored ? Math.round(scoreSum / scored) : null,
+		/** Tous les trades clôturés de la période. */
+		all: out(all),
+		/** FOMO, revanche, euphorie, peur, ennui. */
+		emotional: out(emotional),
+		/** Calme, confiant, neutre. */
+		composed: out(composed),
+		byEmotion: [...byEmotion.entries()]
+			.map(([emotion, b]) => ({
+				emotion,
+				...out(b),
+				avgScore: b.scored ? Math.round(b.scoreSum / b.scored) : null,
+			}))
+			.sort((a, b) => a.pnl - b.pnl),
+		byScoreBand: (["low", "mid", "high"] as const).map((band) => ({
+			band,
+			...out(byBand.get(band) ?? bucket()),
+		})),
+		byWeekday: [...byWeekday.entries()]
+			.sort(([a], [b]) => a - b)
+			.map(([weekday, b]) => ({ weekday, ...out(b) })),
+		byHour: [...byHour.entries()]
+			.sort(([a], [b]) => a - b)
+			.map(([hour, b]) => ({ hour, ...out(b) })),
+	};
+}
+
+export type EmotionStats = ReturnType<typeof computeEmotionStats>;
 
 export type Stats = ReturnType<typeof computeStats>;

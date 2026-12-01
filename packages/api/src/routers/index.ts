@@ -2,6 +2,7 @@ import { protectedProcedure, publicProcedure, router } from "../index";
 import { accountsRouter } from "./accounts";
 import { billingRouter } from "./billing";
 import { coachRouter } from "./coach";
+import { journalRouter } from "./journal";
 import { notificationsRouter } from "./notifications";
 import { onboardingRouter } from "./onboarding";
 import { statsRouter } from "./stats";
@@ -19,6 +20,7 @@ export const appRouter = router({
 	accounts: accountsRouter,
 	trades: tradesRouter,
 	stats: statsRouter,
-	// À venir : setups, journal, checkins…
+	journal: journalRouter,
+	// À venir : setups, règles et alertes…
 });
 export type AppRouter = typeof appRouter;

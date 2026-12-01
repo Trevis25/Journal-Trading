@@ -1,5 +1,6 @@
 import { defineRelationsPart } from "drizzle-orm";
 import {
+	boolean,
 	index,
 	integer,
 	jsonb,
@@ -34,6 +35,26 @@ export const assetClass = pgEnum("asset_class", [
 	"indices",
 	"commodities",
 ]);
+/** Émotion dominante juste avant d'entrer (check-in du trade). */
+export const emotionBefore = pgEnum("emotion_before", [
+	"calm",
+	"confident",
+	"neutral",
+	"bored",
+	"fear",
+	"greed",
+	"fomo",
+	"revenge",
+]);
+/** Ressenti après la sortie (informatif, hors score). */
+export const emotionAfter = pgEnum("emotion_after", [
+	"satisfied",
+	"relieved",
+	"indifferent",
+	"frustrated",
+	"angry",
+]);
+
 /** Nature du compte : perso, prop firm (challenge ou financé) ou démo. */
 export const accountKind = pgEnum("account_kind", [
 	"personal",
@@ -121,6 +142,23 @@ export const trade = pgTable(
 			.default([])
 			.notNull(),
 		notes: text("notes"),
+
+		// Check-in émotionnel et discipline (null = pas répondu).
+		emotionBefore: emotionBefore("emotion_before"),
+		emotionAfter: emotionAfter("emotion_after"),
+		/** Intensité de l'émotion avant le trade, de 1 (faible) à 5 (forte). */
+		emotionIntensity: integer("emotion_intensity"),
+		followedPlan: boolean("followed_plan"),
+		stopPlaced: boolean("stop_placed"),
+		sizeRespected: boolean("size_respected"),
+		exitAsPlanned: boolean("exit_as_planned"),
+
+		// Score de comportement (packages/api/src/score.ts), recalculé à chaque enregistrement.
+		/** Total sur 100. Null tant que le check-in n'est pas fait. */
+		score: integer("score"),
+		scoreDiscipline: integer("score_discipline"),
+		scorePsychology: integer("score_psychology"),
+		scoreExecution: integer("score_execution"),
 		...timestamps(),
 	},
 	(t) => [

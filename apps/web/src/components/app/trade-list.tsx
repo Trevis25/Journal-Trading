@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	EMOTION_BEFORE_INFO,
+	EMOTIONS_BEFORE,
+} from "@journal-trading/api/score";
 import { cn } from "@journal-trading/ui/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
@@ -27,6 +31,7 @@ import {
 import { browserTimezone, type TradeRow } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
+import { ScoreBadge } from "./checkin";
 import {
 	buttonGhost,
 	buttonPrimary,
@@ -54,6 +59,25 @@ const SIDE_FILTERS = [
 	{ value: "short", label: "Short" },
 ] as const;
 
+const EMOTION_FILTERS = [
+	{ value: "", label: "Toutes les émotions" },
+	...EMOTIONS_BEFORE.map((e) => ({
+		value: e,
+		label: EMOTION_BEFORE_INFO[e].label,
+	})),
+	{ value: "none", label: "Sans check-in" },
+];
+type EmotionFilter = (typeof EMOTIONS_BEFORE)[number] | "none";
+
+const SCORE_FILTERS = [
+	{ value: "", label: "Tous les scores" },
+	{ value: "low", label: "Score sous 50" },
+	{ value: "mid", label: "Score de 50 à 74" },
+	{ value: "high", label: "Score de 75 et plus" },
+	{ value: "none", label: "Sans score" },
+] as const;
+type ScoreFilter = Exclude<(typeof SCORE_FILTERS)[number]["value"], "">;
+
 const isDay = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 export function TradeList() {
@@ -68,6 +92,8 @@ export function TradeList() {
 		compte: params.get("compte") ?? "",
 		resultat: params.get("resultat") ?? "",
 		sens: params.get("sens") ?? "",
+		emotion: params.get("emotion") ?? "",
+		score: params.get("score") ?? "",
 		symbole: params.get("symbole") ?? "",
 		du: params.get("du") ?? "",
 		au: params.get("au") ?? "",
@@ -111,6 +137,16 @@ export function TradeList() {
 		: "";
 	const sideFilter =
 		filters.sens === "long" || filters.sens === "short" ? filters.sens : "";
+	const emotionFilter = EMOTION_FILTERS.some(
+		(e) => e.value && e.value === filters.emotion,
+	)
+		? (filters.emotion as EmotionFilter)
+		: "";
+	const scoreFilter = SCORE_FILTERS.some(
+		(f) => f.value && f.value === filters.score,
+	)
+		? (filters.score as ScoreFilter)
+		: "";
 	const accountFilter = accounts.data?.some((a) => a.id === filters.compte)
 		? filters.compte
 		: "";
@@ -121,6 +157,8 @@ export function TradeList() {
 			accountId: accountFilter || undefined,
 			result: resultFilter || undefined,
 			side: sideFilter || undefined,
+			emotion: emotionFilter || undefined,
+			score: scoreFilter || undefined,
 			symbol: filters.symbole || undefined,
 			from: isDay(filters.du) ? filters.du : undefined,
 			to: isDay(filters.au) ? filters.au : undefined,
@@ -134,6 +172,8 @@ export function TradeList() {
 		filters.compte ||
 		filters.resultat ||
 		filters.sens ||
+		filters.emotion ||
+		filters.score ||
 		filters.symbole ||
 		filters.du ||
 		filters.au
@@ -190,7 +230,7 @@ export function TradeList() {
 			/>
 
 			{/* Filtres : une seule rangée au-dessus de la liste */}
-			<div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.2fr)_auto_auto]">
+			<div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-4">
 				<select
 					aria-label="Compte"
 					className={select}
@@ -228,6 +268,30 @@ export function TradeList() {
 						</option>
 					))}
 				</select>
+				<select
+					aria-label="Émotion"
+					className={select}
+					value={emotionFilter}
+					onChange={(e) => setFilter("emotion", e.target.value)}
+				>
+					{EMOTION_FILTERS.map((e) => (
+						<option key={e.value} value={e.value}>
+							{e.label}
+						</option>
+					))}
+				</select>
+				<select
+					aria-label="Score"
+					className={select}
+					value={scoreFilter}
+					onChange={(e) => setFilter("score", e.target.value)}
+				>
+					{SCORE_FILTERS.map((f) => (
+						<option key={f.value} value={f.value}>
+							{f.label}
+						</option>
+					))}
+				</select>
 				<input
 					aria-label="Symbole"
 					type="search"
@@ -239,7 +303,7 @@ export function TradeList() {
 				<input
 					aria-label="Du"
 					type="date"
-					className={cn(input, "min-w-0 lg:w-40")}
+					className={cn(input, "min-w-0")}
 					value={isDay(filters.du) ? filters.du : ""}
 					max={isDay(filters.au) ? filters.au : undefined}
 					onChange={(e) => setFilter("du", e.target.value)}
@@ -247,7 +311,7 @@ export function TradeList() {
 				<input
 					aria-label="Au"
 					type="date"
-					className={cn(input, "min-w-0 lg:w-40")}
+					className={cn(input, "min-w-0")}
 					value={isDay(filters.au) ? filters.au : ""}
 					min={isDay(filters.du) ? filters.du : undefined}
 					onChange={(e) => setFilter("au", e.target.value)}
@@ -333,10 +397,12 @@ export function TradeList() {
 								{multiAccount && (
 									<th className="px-4 py-3 font-medium">Compte</th>
 								)}
-								<th className="px-4 py-3 text-right font-medium">
+								<th className="px-4 py-3 font-medium">Émotion</th>
+								<th className="hidden px-4 py-3 text-right font-medium lg:table-cell">
 									Entrée → sortie
 								</th>
 								<th className="px-4 py-3 text-right font-medium">R</th>
+								<th className="px-4 py-3 text-right font-medium">Score</th>
 								<th className="px-4 py-3 text-right font-medium">
 									Résultat net
 								</th>
@@ -378,7 +444,14 @@ export function TradeList() {
 											{t.accountName}
 										</td>
 									)}
-									<td className="text-muted-foreground px-4 py-3 text-right whitespace-nowrap">
+									<td className="px-4 py-3 whitespace-nowrap">
+										{t.emotionBefore ? (
+											EMOTION_BEFORE_INFO[t.emotionBefore].label
+										) : (
+											<span className="text-muted-foreground">—</span>
+										)}
+									</td>
+									<td className="text-muted-foreground hidden px-4 py-3 text-right whitespace-nowrap lg:table-cell">
 										<Prices trade={t} />
 									</td>
 									<td className="px-4 py-3 text-right whitespace-nowrap">
@@ -387,6 +460,9 @@ export function TradeList() {
 										) : (
 											rMultiple(t.rMultiple)
 										)}
+									</td>
+									<td className="px-4 py-3 text-right">
+										<ScoreBadge score={t.score} />
 									</td>
 									<td className="px-4 py-3 text-right font-semibold whitespace-nowrap">
 										<Pnl trade={t} />
@@ -408,9 +484,12 @@ export function TradeList() {
 										<div className="flex items-center gap-2">
 											<span className="font-semibold">{t.symbol}</span>
 											<SideBadge side={t.side} />
+											{t.score !== null && <ScoreBadge score={t.score} />}
 										</div>
 										<p className="text-muted-foreground truncate text-xs">
 											{dayLabel(t.day)} · {timeLabel(t.closedAt ?? t.openedAt)}
+											{t.emotionBefore &&
+												` · ${EMOTION_BEFORE_INFO[t.emotionBefore].label}`}
 											{multiAccount && ` · ${t.accountName}`}
 										</p>
 									</div>

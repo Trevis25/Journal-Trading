@@ -1,5 +1,12 @@
 "use client";
 
+import {
+	computeR,
+	computeRTarget,
+	type EmotionAfter,
+	type EmotionBefore,
+	scoreTrade,
+} from "@journal-trading/api/score";
 import { cn } from "@journal-trading/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Trash2, Wallet } from "lucide-react";
@@ -25,6 +32,13 @@ import {
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
+import {
+	AfterPicker,
+	EmotionPicker,
+	IntensityPicker,
+	ScorePanel,
+	YesNo,
+} from "./checkin";
 import {
 	buttonDanger,
 	buttonPrimary,
@@ -57,7 +71,25 @@ type Form = {
 	stopLoss: string;
 	takeProfit: string;
 	notes: string;
+	// Check-in émotionnel (null = pas répondu)
+	emotionBefore: EmotionBefore | null;
+	emotionAfter: EmotionAfter | null;
+	emotionIntensity: number | null;
+	followedPlan: boolean | null;
+	stopPlaced: boolean | null;
+	sizeRespected: boolean | null;
+	exitAsPlanned: boolean | null;
 };
+
+const EMPTY_CHECKIN = {
+	emotionBefore: null,
+	emotionAfter: null,
+	emotionIntensity: null,
+	followedPlan: null,
+	stopPlaced: null,
+	sizeRespected: null,
+	exitAsPlanned: null,
+} as const;
 
 type NumberField =
 	| "amount"
@@ -97,6 +129,7 @@ function emptyForm(accountId: string): Form {
 		stopLoss: "",
 		takeProfit: "",
 		notes: "",
+		...EMPTY_CHECKIN,
 	};
 }
 
@@ -118,18 +151,40 @@ function fromTrade(t: TradeDetail): Form {
 		stopLoss: decimalText(t.stopLoss),
 		takeProfit: decimalText(t.takeProfit),
 		notes: t.notes ?? "",
+		emotionBefore: t.emotionBefore,
+		emotionAfter: t.emotionAfter,
+		emotionIntensity: t.emotionIntensity,
+		followedPlan: t.followedPlan,
+		stopPlaced: t.stopPlaced,
+		sizeRespected: t.sizeRespected,
+		exitAsPlanned: t.exitAsPlanned,
 	};
 }
 
-/** Même calcul que le serveur, pour l'afficher pendant la saisie. */
-function liveR(f: Form) {
-	const entry = parseDecimal(f.entryPrice);
-	const exit = parseDecimal(f.exitPrice);
-	const stop = parseDecimal(f.stopLoss);
-	if (entry === null || exit === null || stop === null) return null;
-	if ([entry, exit, stop].some(Number.isNaN) || entry === stop) return null;
-	const direction = f.side === "long" ? 1 : -1;
-	return (direction * (exit - entry)) / Math.abs(entry - stop);
+/** Prix saisi, ou null s'il est vide ou invalide. */
+const priceOf = (s: string) => {
+	const v = parseDecimal(s);
+	return v === null || Number.isNaN(v) ? null : v;
+};
+
+/** Mêmes calculs que le serveur (packages/api/src/score.ts), affichés pendant la saisie. */
+function liveScore(f: Form) {
+	const closed = f.status === "closed";
+	const entry = priceOf(f.entryPrice);
+	const stop = priceOf(f.stopLoss);
+	const r = closed ? computeR(f.side, entry, priceOf(f.exitPrice), stop) : null;
+	const score = scoreTrade({
+		closed,
+		emotionBefore: f.emotionBefore,
+		intensity: f.emotionIntensity,
+		followedPlan: f.followedPlan,
+		stopPlaced: f.stopPlaced ?? (stop !== null ? true : null),
+		sizeRespected: f.sizeRespected,
+		exitAsPlanned: f.exitAsPlanned,
+		rMultiple: r,
+		rTarget: computeRTarget(f.side, entry, priceOf(f.takeProfit), stop),
+	});
+	return { r, score };
 }
 
 export function TradeForm({ tradeId }: { tradeId?: string }) {
@@ -256,7 +311,9 @@ function TradeFormInner({
 		gross === null
 			? null
 			: gross - (fees === null || Number.isNaN(fees) ? 0 : fees);
-	const r = closed ? liveR(form) : null;
+	const { r, score } = liveScore(form);
+	const stopFromPrice =
+		form.stopPlaced === null && priceOf(form.stopLoss) !== null;
 
 	function onSymbol(value: string) {
 		const upper = value.toUpperCase();
@@ -329,6 +386,13 @@ function TradeFormInner({
 			grossPnl: closed ? gross : null,
 			fees: n("fees") ?? 0,
 			notes: form.notes.trim() || null,
+			emotionBefore: form.emotionBefore,
+			emotionAfter: closed ? form.emotionAfter : null,
+			emotionIntensity: form.emotionIntensity,
+			followedPlan: form.followedPlan,
+			stopPlaced: form.stopPlaced,
+			sizeRespected: form.sizeRespected,
+			exitAsPlanned: closed ? form.exitAsPlanned : null,
 		};
 	}
 
@@ -599,6 +663,66 @@ function TradeFormInner({
 						)}
 					</section>
 
+					{/* Check-in émotionnel : c'est lui qui calcule le score */}
+					<section className={cn(card, "space-y-5 p-5 sm:p-6")}>
+						<div>
+							<h2 className="font-bold">Check-in émotionnel</h2>
+							<p className="text-muted-foreground text-sm">
+								15 secondes pour calculer ton score sur 100. Sois honnête :
+								c'est ce qui révèle ce que tes émotions te coûtent.
+							</p>
+						</div>
+						<Field label="Avant d'entrer, tu te sentais…">
+							<EmotionPicker
+								value={form.emotionBefore}
+								onChange={(v) => set("emotionBefore", v)}
+							/>
+						</Field>
+						<Field label="Intensité de cette émotion">
+							<IntensityPicker
+								value={form.emotionIntensity}
+								onChange={(v) => set("emotionIntensity", v)}
+							/>
+						</Field>
+						<div className="border-border divide-border divide-y border-t">
+							<YesNo
+								label="J'ai suivi mon plan"
+								hint="Le trade correspondait à ce que tu avais prévu."
+								value={form.followedPlan}
+								onChange={(v) => set("followedPlan", v)}
+							/>
+							<YesNo
+								label="Stop placé dès l'entrée"
+								hint={
+									stopFromPrice ? "Déduit du stop loss renseigné." : undefined
+								}
+								value={form.stopPlaced ?? (stopFromPrice ? true : null)}
+								onChange={(v) => set("stopPlaced", v)}
+							/>
+							<YesNo
+								label="Taille prévue respectée"
+								value={form.sizeRespected}
+								onChange={(v) => set("sizeRespected", v)}
+							/>
+							{closed && (
+								<YesNo
+									label="Sortie conforme au plan"
+									hint="Stop, objectif ou règle de sortie, pas un coup de tête."
+									value={form.exitAsPlanned}
+									onChange={(v) => set("exitAsPlanned", v)}
+								/>
+							)}
+						</div>
+						{closed && (
+							<Field label="Après la sortie, tu te sens…" optional>
+								<AfterPicker
+									value={form.emotionAfter}
+									onChange={(v) => set("emotionAfter", v)}
+								/>
+							</Field>
+						)}
+					</section>
+
 					{/* Détails facultatifs */}
 					<section className={cn(card, "p-5 sm:p-6")}>
 						<button
@@ -720,6 +844,9 @@ function TradeFormInner({
 								)}
 						</div>
 					)}
+					<div className="border-border border-t pt-4">
+						<ScorePanel score={score} />
+					</div>
 					<div className="border-border flex flex-col gap-2 border-t pt-4">
 						<button type="submit" className={buttonPrimary} disabled={pending}>
 							{trade ? "Enregistrer les modifications" : "Enregistrer le trade"}
