@@ -50,6 +50,8 @@ legacy/           Ancien site statique
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
 | Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                   |
 | Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)          |
+| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                 |
+| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                |
 | Trading                | `trading_account`, `setup` (playbook), `trade`, `trade_attachment`, `tag`, `trade_tag`         |
 | Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (émotions avant, pendant et après un trade) |
 | IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)          |
@@ -73,6 +75,7 @@ Prérequis : Bun ≥ 1.4, Node ≥ 22.22 (outillage), Docker (OrbStack ou Docker
 bun install
 bun run infra:up        # Postgres (5432) + Mailpit (SMTP 1025, interface http://localhost:8025)
 bun run db:migrate      # crée les tables
+bun run db:seed         # crée les offres du paywall (prix provisoires)
 bun run dev             # web + server + worker
 ```
 
@@ -90,21 +93,34 @@ Le schéma de chaque app est dans son `.env.schema` (versionné). Les valeurs lo
 En développement, OpenAI et Whop sont optionnels : sans clé, les routes concernées
 renvoient une erreur explicite. En production, ces clés sont obligatoires :
 
-| Variable              | Où la trouver                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `OPENAI_API_KEY`      | platform.openai.com. La clé doit avoir les droits `api.agents.*` et `api.responses.write` |
-| `WHOP_API_KEY`        | sandbox.whop.com/dashboard/developer (dev), whop.com/dashboard/developer (prod)           |
-| `WHOP_WEBHOOK_SECRET` | secret du webhook (préfixe `ws_`) pointant vers `/webhooks/whop`                          |
-| `WHOP_PLAN_ID`        | plan d'abonnement à vendre (préfixe `plan_`)                                              |
+| Variable                                    | Où la trouver                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`                            | platform.openai.com. La clé doit avoir les droits `api.agents.*` et `api.responses.write` |
+| `WHOP_API_KEY`                              | sandbox.whop.com/dashboard/developer (dev), whop.com/dashboard/developer (prod)           |
+| `WHOP_WEBHOOK_SECRET`                       | secret du webhook (préfixe `ws_`) pointant vers `/webhooks/whop`                          |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | identifiant OAuth Google Cloud, redirection `{BETTER_AUTH_URL}/api/auth/callback/google`  |
+
+Les plans Whop ne sont pas des variables d'environnement : chaque prix du paywall a le sien,
+dans `offer_price.whop_plan_id` (à remplir via `bun run db:studio`). Tant qu'il est vide,
+le bouton de paiement de ce prix affiche « paiement pas encore activé ».
 
 Pour recevoir les webhooks Whop en local, expose le port 3000 avec un tunnel
 (cloudflared, ngrok…) et déclare `https://<tunnel>/webhooks/whop` dans le sandbox Whop.
 
 ## Fonctionnement
 
+### Parcours d'un nouvel utilisateur
+
+`/` (landing) → `/login` (inscription) → `/onboarding` (4 questions, stockées sans calcul)
+→ `/diagnostic` (profil personnalisé + aperçu flouté) → `/abonnement` (paywall) → `/dashboard`.
+
+L'espace connecté (`(app)`) applique le hard paywall : sans réponses, retour à l'onboarding ;
+sans abonnement actif, retour au paywall. En développement, le paywall propose un bouton
+« accès de test » (`billing.devGrantAccess`, refusé hors `NODE_ENV=development`).
+
 ### Paiement (Whop)
 
-1. `billing.createCheckout` crée une page de paiement Whop avec `metadata.userId`.
+1. `billing.createCheckout({ priceId })` crée une page de paiement Whop pour le prix choisi, avec `metadata.userId`.
 2. Whop appelle `POST /webhooks/whop`. Le serveur vérifie la signature, stocke l'événement
    (dédoublonné par `webhook-id`) et répond tout de suite.
 3. Le worker traite l'événement. `membership.activated` et `membership.updated` mettent à jour `subscription`, puis l'utilisateur est notifié.

@@ -10,4 +10,5 @@ export const relations = {
 	...schema.journalRelations,
 	...schema.aiRelations,
 	...schema.notificationRelations,
+	...schema.profileRelations,
 };

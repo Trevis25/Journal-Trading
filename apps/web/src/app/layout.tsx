@@ -1,23 +1,39 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 
 import "../index.css";
-import Header from "@/components/header";
 import Providers from "@/components/providers";
+import { site } from "@/lib/site";
 
-const geistSans = Geist({
-	variable: "--font-geist-sans",
+/** Police unique du site (règle : une seule police). */
+const brandFont = Plus_Jakarta_Sans({
+	variable: "--font-brand",
 	subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
-	subsets: ["latin"],
+	display: "swap",
 });
 
 export const metadata: Metadata = {
-	title: "journal-trading",
-	description: "journal-trading",
+	metadataBase: new URL(site.url),
+	title: {
+		default: `${site.name} — ${site.promise}`,
+		template: `%s · ${site.name}`,
+	},
+	description: site.description,
+	applicationName: site.name,
+	openGraph: {
+		type: "website",
+		locale: "fr_FR",
+		siteName: site.name,
+		title: site.promise,
+		description: site.description,
+		url: "/",
+	},
+	twitter: {
+		card: "summary_large_image",
+		title: site.promise,
+		description: site.description,
+	},
+	alternates: { canonical: "/" },
 };
 
 export default function RootLayout({
@@ -26,16 +42,9 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="en" suppressHydrationWarning>
-			<body
-				className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-			>
-				<Providers>
-					<div className="grid h-svh grid-rows-[auto_1fr]">
-						<Header />
-						{children}
-					</div>
-				</Providers>
+		<html lang="fr" className={brandFont.variable} suppressHydrationWarning>
+			<body className="antialiased">
+				<Providers>{children}</Providers>
 			</body>
 		</html>
 	);

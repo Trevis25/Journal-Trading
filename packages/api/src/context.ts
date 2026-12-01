@@ -14,7 +14,8 @@ export type Services = {
 	config: {
 		APP_URL: string;
 		OPENAI_MODEL: string;
-		WHOP_PLAN_ID?: string;
+		/** true uniquement en développement local (outils de test, ex. accès sans payer). */
+		IS_DEV: boolean;
 	};
 };
 

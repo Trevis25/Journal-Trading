@@ -1,0 +1,199 @@
+"use client";
+
+import { cn } from "@journal-trading/ui/lib/utils";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Check, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { authClient } from "@/lib/auth-client";
+import { useTRPC } from "@/utils/trpc";
+
+type Interval = "month" | "year";
+
+const euros = (cents: number, decimals = 0) =>
+	new Intl.NumberFormat("fr-FR", {
+		style: "currency",
+		currency: "EUR",
+		minimumFractionDigits: decimals,
+		maximumFractionDigits: decimals,
+	})
+		.format(cents / 100)
+		.replace(/ /g, " ");
+
+export function Paywall({ isDev }: { isDev: boolean }) {
+	const router = useRouter();
+	const trpc = useTRPC();
+	const offers = useQuery(trpc.billing.offers.queryOptions());
+	const checkout = useMutation(trpc.billing.createCheckout.mutationOptions());
+	const devAccess = useMutation(trpc.billing.devGrantAccess.mutationOptions());
+	const [interval, setPeriod] = useState<Interval>("year");
+	const [pending, setPending] = useState<string | null>(null);
+
+	async function choose(priceId: string) {
+		setPending(priceId);
+		try {
+			const { url } = await checkout.mutateAsync({ priceId });
+			window.location.href = url;
+		} catch (error) {
+			setPending(null);
+			toast.error(
+				error instanceof Error ? error.message : "Paiement indisponible.",
+			);
+		}
+	}
+
+	return (
+		<div>
+			<h1 className="text-center text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+				Débloque ton coach et arrête de payer tes émotions.
+			</h1>
+			<p className="text-muted-foreground mx-auto mt-3 max-w-xl text-center">
+				Ton diagnostic complet, ton journal et ton coach IA, dès maintenant.
+			</p>
+
+			{/* Mensuel / annuel */}
+			<div className="mt-8 flex justify-center">
+				<div className="border-border bg-background inline-flex rounded-full border p-1 shadow-sm">
+					{(
+						[
+							["month", "Mensuel"],
+							["year", "Annuel"],
+						] as const
+					).map(([value, text]) => (
+						<button
+							key={value}
+							type="button"
+							onClick={() => setPeriod(value)}
+							className={cn(
+								"rounded-full px-5 py-2 text-sm font-semibold transition",
+								interval === value
+									? "bg-primary text-primary-foreground"
+									: "text-muted-foreground hover:text-foreground",
+							)}
+						>
+							{text}
+							{value === "year" && (
+								<span
+									className={cn(
+										"ml-2 rounded-full px-2 py-0.5 text-[11px]",
+										interval === "year"
+											? "bg-primary-foreground/20"
+											: "bg-primary/10 text-primary",
+									)}
+								>
+									2 mois offerts
+								</span>
+							)}
+						</button>
+					))}
+				</div>
+			</div>
+
+			{/* Offres */}
+			<div className="mt-8 grid gap-4 md:grid-cols-3">
+				{offers.isPending &&
+					[0, 1, 2].map((i) => (
+						<div
+							key={i}
+							className="bg-muted/60 h-96 animate-pulse rounded-3xl"
+						/>
+					))}
+				{offers.data?.map((o) => {
+					const price = o.prices.find((p) => p.interval === interval);
+					if (!price) return null;
+					const perMonth =
+						interval === "year" ? price.amountCents / 12 : price.amountCents;
+					return (
+						<div
+							key={o.id}
+							className={cn(
+								"bg-background relative flex flex-col rounded-3xl border p-6",
+								o.highlighted
+									? "border-primary shadow-primary/15 shadow-2xl md:-translate-y-2"
+									: "border-border shadow-primary/5 shadow-lg",
+							)}
+						>
+							{o.highlighted && (
+								<span className="bg-primary text-primary-foreground absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-semibold">
+									Le plus choisi
+								</span>
+							)}
+							<p className="text-lg font-bold">{o.name}</p>
+							{o.tagline && (
+								<p className="text-muted-foreground mt-1 text-sm">
+									{o.tagline}
+								</p>
+							)}
+							<p className="mt-5">
+								<span className="text-4xl font-extrabold tracking-tight">
+									{euros(perMonth, interval === "year" ? 2 : 0)}
+								</span>
+								<span className="text-muted-foreground text-sm"> / mois</span>
+							</p>
+							<p className="text-muted-foreground h-5 text-xs">
+								{interval === "year"
+									? `soit ${euros(price.amountCents)} facturés par an`
+									: "sans engagement"}
+							</p>
+							<ul className="mt-5 flex-1 space-y-2.5">
+								{o.features.map((f) => (
+									<li key={f} className="flex gap-2 text-sm">
+										<Check className="text-primary mt-0.5 size-4 shrink-0" />
+										{f}
+									</li>
+								))}
+							</ul>
+							<button
+								type="button"
+								disabled={pending !== null}
+								onClick={() => choose(price.id)}
+								className={cn(
+									"mt-6 h-12 w-full rounded-full text-sm font-semibold transition disabled:opacity-60",
+									o.highlighted
+										? "bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 shadow-lg"
+										: "border-border hover:bg-muted border",
+								)}
+							>
+								{pending === price.id ? "Redirection…" : `Choisir ${o.name}`}
+							</button>
+						</div>
+					);
+				})}
+			</div>
+
+			<p className="text-muted-foreground mt-6 flex items-center justify-center gap-2 text-center text-xs">
+				<ShieldCheck className="size-4" />
+				Paiement sécurisé par Whop · TVA incluse · Résiliable à tout moment
+			</p>
+
+			<div className="mt-8 flex flex-col items-center gap-3">
+				{isDev && (
+					<button
+						type="button"
+						disabled={devAccess.isPending}
+						onClick={async () => {
+							await devAccess.mutateAsync();
+							router.push("/dashboard");
+						}}
+						className="rounded-full border border-dashed border-amber-500 px-4 py-2 text-xs font-semibold text-amber-700"
+					>
+						Développement : activer un accès de test sans payer
+					</button>
+				)}
+				<button
+					type="button"
+					onClick={() =>
+						authClient.signOut({
+							fetchOptions: { onSuccess: () => router.push("/") },
+						})
+					}
+					className="text-muted-foreground text-xs hover:underline"
+				>
+					Se déconnecter
+				</button>
+			</div>
+		</div>
+	);
+}

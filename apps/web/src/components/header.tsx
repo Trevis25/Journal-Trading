@@ -1,33 +1,20 @@
 "use client";
-import Link from "next/link";
 
+import { Logo } from "./brand/logo";
 import { ModeToggle } from "./mode-toggle";
 import UserMenu from "./user-menu";
 
+/** En-tête de l'espace connecté. */
 export default function Header() {
-	const links = [
-		{ to: "/", label: "Home" },
-		{ to: "/dashboard", label: "Dashboard" },
-	] as const;
-
 	return (
-		<div>
-			<div className="flex flex-row items-center justify-between px-2 py-1">
-				<nav className="flex gap-4 text-lg">
-					{links.map(({ to, label }) => {
-						return (
-							<Link key={to} href={to}>
-								{label}
-							</Link>
-						);
-					})}
-				</nav>
+		<header className="border-border border-b">
+			<div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+				<Logo className="text-sm" />
 				<div className="flex items-center gap-2">
 					<ModeToggle />
 					<UserMenu />
 				</div>
 			</div>
-			<hr />
-		</div>
+		</header>
 	);
 }

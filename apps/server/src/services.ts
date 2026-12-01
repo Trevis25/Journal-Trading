@@ -33,6 +33,6 @@ export const services: Services = {
 	config: {
 		APP_URL: ENV.APP_URL,
 		OPENAI_MODEL: ENV.OPENAI_MODEL,
-		WHOP_PLAN_ID: ENV.WHOP_PLAN_ID,
+		IS_DEV: ENV.NODE_ENV === "development",
 	},
 };
