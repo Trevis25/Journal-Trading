@@ -31,6 +31,7 @@ import {
 import { useTRPC } from "@/utils/trpc";
 
 import { scoreTone } from "../checkin";
+import { RulesToday } from "../rules-today";
 import { ScopeFilters, useScopeAndPeriod } from "../scope-filters";
 import {
 	buttonPrimary,
@@ -101,6 +102,7 @@ export function Dashboard() {
 		<div>
 			<PageHeader title="Tableau de bord" />
 
+			<RulesToday className="mb-5" />
 			<ScopeFilters state={filters} />
 
 			{!s ? (

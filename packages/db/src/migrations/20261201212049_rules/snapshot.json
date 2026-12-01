@@ -1,0 +1,346 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "028bdb43-a271-48be-97f8-afe09f70c990",
+  "prevIds": [
+    "a25160e6-6833-4c8d-8bf0-da36fe5872b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "rule_type"
+      ],
+      "writes": [
+        "s|enum|public.rule_type",
+        "n|enum|public.rule_type",
+        "e|enum|public.rule_type",
+        "n|type|public.rule_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "rule"
+      ],
+      "writes": [
+        "s|tbl|public.rule",
+        "n|tbl|public.rule",
+        "e|tbl|public.rule",
+        "n|rel|public.rule",
+        "n|type|public.rule",
+        "n|rel|public.rule_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.rule_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "rule",
+        "rule_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.rule_user_idx",
+        "n|idx|public.rule_user_idx",
+        "e|idx|public.rule_user_idx",
+        "n|rel|public.rule_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.rule",
+        "n|sch|public",
+        "n|col|public.rule.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "rule"
+      ],
+      "writes": [
+        "s|fk|public.rule.rule_user_id_user_id_fkey",
+        "n|fk|public.rule.rule_user_id_user_id_fkey",
+        "e|fk|public.rule.rule_user_id_user_id_fkey",
+        "n|con|public.rule.rule_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.rule",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.rule.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "rule"
+      ],
+      "writes": [
+        "s|fk|public.rule.rule_account_id_trading_account_id_fkey",
+        "n|fk|public.rule.rule_account_id_trading_account_id_fkey",
+        "e|fk|public.rule.rule_account_id_trading_account_id_fkey",
+        "n|con|public.rule.rule_account_id_trading_account_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.rule",
+        "n|sch|public",
+        "n|tbl|public.trading_account",
+        "n|sch|public",
+        "n|col|public.rule.account_id",
+        "n|col|public.trading_account.id",
+        "e|uniqueness|public.trading_account.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "rule",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "rule_type",
+        "values": [
+          "max_trades_per_day",
+          "max_consecutive_losses",
+          "max_daily_loss",
+          "cooldown_after_loss",
+          "trading_window",
+          "require_stop",
+          "avoid_emotions"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "type",
+        "type": "rule_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "params",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "rule_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "rule_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "rule_account_id_trading_account_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "account_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trading_account",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rule",
+        "name": "rule_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

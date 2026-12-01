@@ -36,6 +36,7 @@ import { browserTimezone } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
 import { ScoreBadge } from "./checkin";
+import { RulesToday } from "./rules-today";
 import {
 	buttonGhost,
 	buttonPrimary,
@@ -269,6 +270,10 @@ function DayForm({ day, data }: { day: string; data: DayData }) {
 						</p>
 					</div>
 				)}
+				<div>
+					<p className="mb-2 text-sm font-semibold">Tes règles</p>
+					<RulesToday variant="plain" />
+				</div>
 				<Field label="Ton plan du jour" htmlFor="j-plan" optional>
 					<textarea
 						id="j-plan"

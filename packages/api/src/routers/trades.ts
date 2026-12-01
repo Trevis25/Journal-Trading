@@ -25,6 +25,7 @@ import {
 	tradeDay,
 	tradeMoment,
 } from "../trading";
+import { violationsForTrade } from "./rules";
 
 const PAGE_SIZE = 25;
 
@@ -63,6 +64,8 @@ const tradeInput = z
 		stopPlaced: z.boolean().nullable().default(null),
 		sizeRespected: z.boolean().nullable().default(null),
 		exitAsPlanned: z.boolean().nullable().default(null),
+		/** Fuseau du trader : sert à vérifier ses règles (« pas plus de 3 trades par jour »). */
+		tz: timezone.optional(),
 	})
 	.superRefine((v, ctx) => {
 		if (v.status === "closed" && v.grossPnl === null) {
@@ -378,28 +381,50 @@ export const tradesRouter = router({
 		};
 	}),
 
+	/** Enregistre le trade et renvoie les règles qu'il enfreint. */
 	create: paidProcedure.input(tradeInput).mutation(async ({ ctx, input }) => {
 		await assertOwnAccount(ctx, input.accountId);
+		const userId = ctx.session.user.id;
+		const values = toRow(input);
 		const [row] = await ctx.db
 			.insert(trade)
-			.values({ userId: ctx.session.user.id, ...toRow(input) })
+			.values({ userId, ...values })
 			.returning({ id: trade.id });
-		return row;
+		if (!row) throw notFound();
+		const violations = input.tz
+			? await violationsForTrade(
+					ctx.db,
+					userId,
+					row.id,
+					values.openedAt,
+					input.tz,
+				)
+			: [];
+		return { ...row, violations };
 	}),
 
 	update: paidProcedure
 		.input(z.intersection(tradeInput, byId))
 		.mutation(async ({ ctx, input }) => {
 			await assertOwnAccount(ctx, input.accountId);
+			const userId = ctx.session.user.id;
+			const values = toRow(input);
 			const [row] = await ctx.db
 				.update(trade)
-				.set(toRow(input))
-				.where(
-					and(eq(trade.id, input.id), eq(trade.userId, ctx.session.user.id)),
-				)
+				.set(values)
+				.where(and(eq(trade.id, input.id), eq(trade.userId, userId)))
 				.returning({ id: trade.id });
 			if (!row) throw notFound();
-			return row;
+			const violations = input.tz
+				? await violationsForTrade(
+						ctx.db,
+						userId,
+						row.id,
+						values.openedAt,
+						input.tz,
+					)
+				: [];
+			return { ...row, violations };
 		}),
 
 	remove: paidProcedure.input(byId).mutation(async ({ ctx, input }) => {

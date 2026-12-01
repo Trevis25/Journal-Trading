@@ -198,6 +198,33 @@ navigateur** (`apps/web/src/lib/import.ts`), puis seuls les trades normalisés s
 - Les trades importés (`source = 'file'`) n'ont pas encore de score : le trader remplit leur check-in.
 - Les fichiers Excel ne sont pas lus : les enregistrer en CSV, ou exporter le rapport en HTML.
 
+### Règles et alertes (phase 4)
+
+Page `/regles` : le trader pose ses règles à partir de modèles (ceux qui combattent ses pièges
+d'onboarding passent en premier). Types disponibles (`rule.type`, valeurs dans `rule.params`) :
+
+| Type                     | Exemple                             | Vérifié à partir de              |
+| ------------------------ | ----------------------------------- | -------------------------------- |
+| `max_trades_per_day`     | Pas plus de 3 trades par jour       | trades ouverts dans la journée   |
+| `max_consecutive_losses` | Stop après 2 pertes d'affilée       | pertes clôturées avant l'entrée  |
+| `max_daily_loss`         | Stop à −500 $ de perte (par compte) | résultat réalisé du jour         |
+| `cooldown_after_loss`    | Pause de 15 min après une perte     | heure de la dernière perte       |
+| `trading_window`         | Trader seulement de 09:00 à 12:00   | heure d'ouverture (fuseau local) |
+| `require_stop`           | Toujours un stop                    | check-in « stop placé »          |
+| `avoid_emotions`         | Pas de trade sous FOMO ou revanche  | émotion du check-in              |
+
+- Toute la logique est dans un module pur, `packages/api/src/rules.ts` : `evaluateRules` (trades
+  hors règle et pourquoi) et `todayStatus` (état de chaque règle maintenant : ok, attention, stop,
+  rappel). Les alertes ne sont pas stockées : recalculées à partir des trades, elles restent justes
+  quand un trade est modifié ou supprimé.
+- **Avant le trade** : « Tes règles aujourd'hui » sur le tableau de bord et dans le journal, et un
+  bandeau dans « Nouveau trade » quand une limite est atteinte.
+- **Après le trade** : `trades.create` / `trades.update` renvoient les règles enfreintes, affichées
+  aussitôt.
+- Pour chaque règle : nombre d'écarts depuis sa création (comptés à partir du jour de création) et
+  leur résultat, plus les écarts sur tout l'historique (ce que la règle aurait évité).
+- Les règles sont des données structurées : une IA pourra plus tard les lire et en proposer.
+
 ### Paiement (Whop)
 
 1. `billing.createCheckout({ priceId })` crée une page de paiement Whop pour le prix choisi, avec `metadata.userId`.

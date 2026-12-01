@@ -25,13 +25,13 @@ import {
 import {
 	type Account,
 	ASSET_CLASSES,
+	browserTimezone,
 	SIDES,
 	storage,
 	type TradeDetail,
 	type TradeInput,
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
-
 import {
 	AfterPicker,
 	EmotionPicker,
@@ -39,6 +39,7 @@ import {
 	ScorePanel,
 	YesNo,
 } from "./checkin";
+import { RulesToday } from "./rules-today";
 import {
 	buttonDanger,
 	buttonPrimary,
@@ -385,6 +386,7 @@ function TradeFormInner({
 			takeProfit: n("takeProfit"),
 			grossPnl: closed ? gross : null,
 			fees: n("fees") ?? 0,
+			tz: browserTimezone(),
 			notes: form.notes.trim() || null,
 			emotionBefore: form.emotionBefore,
 			emotionAfter: closed ? form.emotionAfter : null,
@@ -406,9 +408,24 @@ function TradeFormInner({
 			return;
 		}
 		try {
-			if (trade) await update.mutateAsync({ id: trade.id, ...payload() });
-			else await create.mutateAsync(payload());
+			const saved = trade
+				? await update.mutateAsync({ id: trade.id, ...payload() })
+				: await create.mutateAsync(payload());
 			storage.set(LAST_ACCOUNT_KEY, form.accountId);
+			// Alerte : ce trade enfreint une ou plusieurs de tes règles.
+			if (saved.violations.length) {
+				toast.warning(
+					saved.violations.length > 1
+						? `Ce trade enfreint ${saved.violations.length} de tes règles`
+						: "Ce trade enfreint une de tes règles",
+					{
+						description: saved.violations
+							.map((v) => `${v.rule} : ${v.message}.`)
+							.join(" "),
+						duration: 10_000,
+					},
+				);
+			}
 			// Tout ce qui dépend des trades (liste, stats, comptes) se recharge en arrière-plan.
 			void queryClient.invalidateQueries();
 			if (trade) {
@@ -502,6 +519,9 @@ function TradeFormInner({
 						: "Seuls le compte, le symbole, le sens, la date et le résultat sont obligatoires."
 				}
 			/>
+
+			{/* Avant de saisir un nouveau trade : une limite est-elle déjà atteinte ? */}
+			{!trade && <RulesToday variant="banner" className="mb-6" />}
 
 			<div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
 				<div className="space-y-6">

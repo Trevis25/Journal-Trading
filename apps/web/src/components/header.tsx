@@ -17,6 +17,7 @@ const NAV: { href: Route; label: string }[] = [
 	{ href: "/journal", label: "Journal" },
 	{ href: "/trades", label: "Trades" },
 	{ href: "/emotions", label: "Émotions" },
+	{ href: "/regles", label: "Règles" },
 	{ href: "/comptes", label: "Comptes" },
 ];
 
@@ -62,7 +63,7 @@ export default function Header() {
 					href="/dashboard"
 					className="text-sm [&>span]:hidden sm:[&>span]:inline"
 				/>
-				<nav className="hidden items-center gap-1 md:flex" aria-label="Menu">
+				<nav className="hidden items-center gap-1 lg:flex" aria-label="Menu">
 					{links}
 				</nav>
 				<div className="ml-auto flex items-center gap-2">
@@ -80,7 +81,7 @@ export default function Header() {
 			</div>
 			<nav
 				ref={mobileNav}
-				className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 md:hidden"
+				className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2 lg:hidden"
 				aria-label="Menu"
 			>
 				{links}
