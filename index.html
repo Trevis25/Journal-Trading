@@ -6,29 +6,39 @@
 <title>Journal de Trading</title>
 <style>
   :root {
-    --bg: #f5f6f8;
+    --bg: #f2f4f8;
     --card: #ffffff;
-    --text: #1c2430;
-    --muted: #6b7686;
-    --border: #e1e5ea;
-    --accent: #3b6fe0;
-    --gain: #12935a;
-    --gain-bg: #e3f5ec;
-    --loss: #d23a3a;
-    --loss-bg: #fbe7e7;
+    --card-2: #f7f8fb;
+    --text: #131a26;
+    --muted: #667085;
+    --border: #e3e7ee;
+    --accent: #6366f1;
+    --accent-2: #8b5cf6;
+    --gain: #0f9f6e;
+    --gain-soft: rgba(16, 185, 129, .13);
+    --loss: #e03e3e;
+    --loss-soft: rgba(239, 68, 68, .12);
+    --warn: #d98a06;
+    --warn-soft: rgba(245, 158, 11, .14);
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 20px rgba(16, 24, 40, .06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #11151b;
-      --card: #1a2029;
-      --text: #e8ecf1;
-      --muted: #94a0b0;
-      --border: #2a3340;
-      --accent: #6c9bff;
-      --gain: #3ecf8e;
-      --gain-bg: #14301f;
-      --loss: #ff6b6b;
-      --loss-bg: #3a1a1a;
+      --bg: #0a0e16;
+      --card: #121925;
+      --card-2: #18202e;
+      --text: #e8edf5;
+      --muted: #8d99ad;
+      --border: #232d3d;
+      --accent: #818cf8;
+      --accent-2: #a78bfa;
+      --gain: #34d399;
+      --gain-soft: rgba(52, 211, 153, .14);
+      --loss: #f87171;
+      --loss-soft: rgba(248, 113, 113, .14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
     }
   }
   * { box-sizing: border-box; }
@@ -39,156 +49,283 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.45;
   }
-  .wrap { max-width: 1050px; margin: 0 auto; padding: 24px 16px 60px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  h2 { font-size: 1.1rem; margin: 0 0 14px; }
-  .sub { color: var(--muted); margin: 0 0 22px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 60px; }
+
+  /* En-tête */
+  .hero {
+    margin: 20px 0 18px;
+    padding: 26px 24px;
+    border-radius: 18px;
+    color: #fff;
+    background:
+      radial-gradient(circle at 85% 20%, rgba(52, 211, 153, .45), transparent 45%),
+      linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #0ea5a4 100%);
+    box-shadow: var(--shadow);
+  }
+  .hero h1 { font-size: 1.75rem; margin: 0 0 4px; letter-spacing: -.01em; }
+  .hero p { margin: 0; opacity: .85; }
+
+  h2 { font-size: 1.05rem; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+  h2 .ico { font-size: 1.1rem; }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
+    border-radius: 16px;
+    padding: 20px;
     margin-bottom: 18px;
+    box-shadow: var(--shadow);
   }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-  .stat { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
-  .stat .label { color: var(--muted); font-size: .8rem; }
-  .stat .value { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+
+  /* Statistiques */
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+  .stat {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent);
+  }
+  .stat.gain::before { background: var(--gain); }
+  .stat.loss::before { background: var(--loss); }
+  .stat.warn::before { background: var(--warn); }
+  .stat.gain { background: var(--gain-soft); }
+  .stat.loss { background: var(--loss-soft); }
+  .stat .label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .value { font-size: 1.45rem; font-weight: 750; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .gain { color: var(--gain); }
   .loss { color: var(--loss); }
-  form .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-  label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 4px; }
+  .warn { color: var(--warn); }
+  .stat.gain .value { color: var(--gain); }
+  .stat.loss .value { color: var(--loss); }
+
+  .curve { margin-top: 16px; background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px 8px; }
+  .curve .label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .curve svg { display: block; width: 100%; height: 120px; }
+
+  /* Formulaire */
+  .form-layout { display: grid; gap: 20px; grid-template-columns: 1fr 260px; }
+  @media (max-width: 820px) { .form-layout { grid-template-columns: 1fr; } }
+  form .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  label, .lbl { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
   input, select, textarea {
     width: 100%;
-    padding: 9px 10px;
+    padding: 10px 11px;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
+    border-radius: 10px;
+    background: var(--card-2);
     color: var(--text);
     font: inherit;
   }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
   .full { grid-column: 1 / -1; }
-  .score-row { display: flex; align-items: center; gap: 12px; }
-  .score-row input { padding: 0; }
-  .score-val { font-weight: 700; min-width: 2.2em; text-align: right; }
-  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  .seg { display: flex; gap: 6px; }
+  .seg label {
+    flex: 1; margin: 0; text-align: center; padding: 9px 6px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--muted); font-weight: 600; font-size: .9rem;
+  }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; width: 1px; }
+  .seg input[value="long"]:checked + label { background: var(--gain-soft); border-color: var(--gain); color: var(--gain); }
+  .seg input[value="short"]:checked + label { background: var(--loss-soft); border-color: var(--loss); color: var(--loss); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; width: 1px; }
+  .chip span {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card-2); font-size: .88rem; user-select: none;
+    transition: background .15s, border-color .15s;
+  }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); }
+  .chip.good input:checked + span { background: var(--gain-soft); border-color: var(--gain); color: var(--gain); font-weight: 600; }
+  .chip.mid input:checked + span { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); font-weight: 600; }
+  .chip.bad input:checked + span { background: var(--loss-soft); border-color: var(--loss); color: var(--loss); font-weight: 600; }
+  .chip.check input:checked + span { background: var(--gain-soft); border-color: var(--gain); color: var(--gain); font-weight: 600; }
+  .chip.check span::before { content: "○"; }
+  .chip.check input:checked + span::before { content: "✓"; }
+
+  .preview { margin-top: 14px; font-weight: 700; min-height: 1.4em; font-size: 1.05rem; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
   button {
     font: inherit;
-    padding: 9px 16px;
-    border-radius: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
     border: 1px solid var(--border);
-    background: var(--card);
+    background: var(--card-2);
     color: var(--text);
     cursor: pointer;
   }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:hover { filter: brightness(1.05); }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: 0; color: #fff; font-weight: 650;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, .35);
+  }
   button.danger { color: var(--loss); }
-  button.small { padding: 4px 9px; font-size: .8rem; }
-  .preview { margin-top: 12px; font-weight: 600; min-height: 1.4em; }
+  button.small { padding: 5px 10px; font-size: .8rem; border-radius: 8px; }
+
+  /* Panneau du score automatique */
+  .score-panel {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; align-self: start;
+  }
+  .score-panel .title { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .ring {
+    --p: 0; --c: var(--muted);
+    width: 128px; height: 128px; border-radius: 50%;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--border) 0);
+    display: grid; place-items: center; transition: --p .3s;
+  }
+  .ring .inner {
+    width: 104px; height: 104px; border-radius: 50%; background: var(--card-2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring .num { font-size: 2.1rem; font-weight: 800; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; }
+  .ring .of { font-size: .75rem; color: var(--muted); }
+  .verdict { font-weight: 650; font-size: .92rem; text-align: center; }
+  .parts { width: 100%; display: flex; flex-direction: column; gap: 9px; }
+  .part .row { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: 3px; }
+  .part .row b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .bar { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); width: 0; transition: width .3s; }
+  .score-help { font-size: .75rem; color: var(--muted); text-align: center; }
+
+  /* Tableaux */
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 600; font-size: .8rem; }
-  td.notes { white-space: normal; min-width: 160px; color: var(--muted); }
-  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: .85rem; }
-  .pill.gain { background: var(--gain-bg); }
-  .pill.loss { background: var(--loss-bg); }
-  .badge { display: inline-block; min-width: 2.4em; text-align: center; padding: 2px 7px; border-radius: 6px; background: var(--bg); font-weight: 600; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+  th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+  tbody tr:hover td { background: var(--card-2); }
+  tr.row-gain td:first-child { box-shadow: inset 4px 0 0 var(--gain); }
+  tr.row-loss td:first-child { box-shadow: inset 4px 0 0 var(--loss); }
+  td.notes { white-space: normal; min-width: 170px; color: var(--muted); }
+  td.num { font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .pill.gain { background: var(--gain-soft); }
+  .pill.loss { background: var(--loss-soft); }
+  .side { font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .side.long { color: var(--gain); background: var(--gain-soft); }
+  .side.short { color: var(--loss); background: var(--loss-soft); }
+  .badge {
+    display: inline-block; min-width: 2.6em; text-align: center; padding: 3px 8px; border-radius: 8px; font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge.gain { background: var(--gain-soft); }
+  .badge.warn { background: var(--warn-soft); }
+  .badge.loss { background: var(--loss-soft); }
+  .winbar { display: inline-block; width: 60px; height: 6px; background: var(--loss-soft); border-radius: 99px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+  .winbar i { display: block; height: 100%; background: var(--gain); }
+
   .empty { color: var(--muted); padding: 14px 0; }
-  .insight { margin-top: 12px; padding: 10px 12px; background: var(--bg); border-radius: 8px; color: var(--muted); font-size: .9rem; }
+  .insight { margin-top: 14px; padding: 12px 14px; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; font-size: .9rem; }
   .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .hint { color: var(--muted); font-size: .82rem; margin-top: 8px; }
+  .hint { color: var(--muted); font-size: .82rem; margin-top: 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Journal de Trading</h1>
-  <p class="sub">Notez chaque trade, son résultat et votre état d'esprit pour repérer ce qui marche.</p>
+  <header class="hero">
+    <h1>📈 Journal de Trading</h1>
+    <p>Notez chaque trade, votre état d'esprit et votre discipline. Le score se calcule tout seul.</p>
+  </header>
 
   <section class="card">
-    <h2>Statistiques</h2>
+    <h2><span class="ico">📊</span> Statistiques</h2>
     <div class="grid" id="stats"></div>
+    <div class="curve" id="curveBox" hidden>
+      <div class="label">Évolution du résultat cumulé</div>
+      <svg id="curve" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Courbe du résultat cumulé"></svg>
+    </div>
   </section>
 
   <section class="card">
-    <h2 id="formTitle">Ajouter un trade</h2>
+    <h2 id="formTitle"><span class="ico">✍️</span> Ajouter un trade</h2>
     <form id="tradeForm" autocomplete="off">
-      <div class="fields">
+      <div class="form-layout">
         <div>
-          <label for="date">Date</label>
-          <input type="date" id="date" required>
-        </div>
-        <div>
-          <label for="actif">Actif (ex : EUR/USD, AAPL, BTC)</label>
-          <input type="text" id="actif" required>
-        </div>
-        <div>
-          <label for="sens">Sens</label>
-          <select id="sens">
-            <option value="long">Achat (long)</option>
-            <option value="short">Vente (short)</option>
-          </select>
-        </div>
-        <div>
-          <label for="entree">Prix d'entrée</label>
-          <input type="number" id="entree" step="any" required>
-        </div>
-        <div>
-          <label for="sortie">Prix de sortie</label>
-          <input type="number" id="sortie" step="any" required>
-        </div>
-        <div>
-          <label for="quantite">Quantité</label>
-          <input type="number" id="quantite" step="any" min="0" value="1" required>
-        </div>
-        <div>
-          <label for="etat">État psychologique pendant le trade</label>
-          <select id="etat">
-            <option>Calme</option>
-            <option>Confiant</option>
-            <option>Concentré</option>
-            <option>Hésitant</option>
-            <option>Anxieux</option>
-            <option>Impatient (FOMO)</option>
-            <option>Euphorique</option>
-            <option>Frustré (revanche)</option>
-            <option>Fatigué</option>
-          </select>
-        </div>
-        <div>
-          <label for="score">Score du trade (0 à 100)</label>
-          <div class="score-row">
-            <input type="range" id="score" min="0" max="100" value="50">
-            <span class="score-val" id="scoreVal">50</span>
+          <div class="fields">
+            <div>
+              <label for="date">Date</label>
+              <input type="date" id="date" required>
+            </div>
+            <div>
+              <label for="actif">Actif (ex : EUR/USD, AAPL, BTC)</label>
+              <input type="text" id="actif" required>
+            </div>
+            <div>
+              <span class="lbl">Sens</span>
+              <div class="seg">
+                <input type="radio" name="sens" id="sensLong" value="long" checked><label for="sensLong">▲ Achat</label>
+                <input type="radio" name="sens" id="sensShort" value="short"><label for="sensShort">▼ Vente</label>
+              </div>
+            </div>
+            <div>
+              <label for="entree">Prix d'entrée</label>
+              <input type="number" id="entree" step="any" required>
+            </div>
+            <div>
+              <label for="sortie">Prix de sortie</label>
+              <input type="number" id="sortie" step="any" required>
+            </div>
+            <div>
+              <label for="quantite">Quantité</label>
+              <input type="number" id="quantite" step="any" min="0" value="1" required>
+            </div>
+            <div class="full">
+              <span class="lbl">Humeur pendant le trade</span>
+              <div class="chips" id="moods"></div>
+            </div>
+            <div class="full">
+              <span class="lbl">Discipline</span>
+              <div class="chips">
+                <label class="chip check"><input type="checkbox" id="dPlan"><span>J'ai respecté mon plan</span></label>
+                <label class="chip check"><input type="checkbox" id="dStop"><span>Stop-loss placé</span></label>
+                <label class="chip check"><input type="checkbox" id="dTaille"><span>Taille de position respectée</span></label>
+              </div>
+            </div>
+            <div class="full">
+              <label for="notes">Notes (pourquoi ce trade, ce que j'ai ressenti, ce que j'apprends)</label>
+              <textarea id="notes" rows="3"></textarea>
+            </div>
+          </div>
+          <div class="preview" id="preview"></div>
+          <div class="btns">
+            <button type="submit" class="primary" id="submitBtn">Ajouter le trade</button>
+            <button type="button" id="cancelBtn" hidden>Annuler la modification</button>
           </div>
         </div>
-        <div class="full">
-          <label for="notes">Notes (pourquoi ce trade, ce que j'ai ressenti, ce que j'apprends)</label>
-          <textarea id="notes" rows="3"></textarea>
-        </div>
-      </div>
-      <div class="preview" id="preview"></div>
-      <div class="btns">
-        <button type="submit" class="primary" id="submitBtn">Ajouter le trade</button>
-        <button type="button" id="cancelBtn" hidden>Annuler la modification</button>
+
+        <aside class="score-panel" aria-live="polite">
+          <div class="title">Score automatique</div>
+          <div class="ring" id="ring"><div class="inner"><div class="num" id="scoreNum">–</div><div class="of">/ 100</div></div></div>
+          <div class="verdict" id="verdict">Remplissez le trade</div>
+          <div class="parts">
+            <div class="part"><div class="row"><span>Résultat</span><b id="pRes">– / 40</b></div><div class="bar"><i id="bRes"></i></div></div>
+            <div class="part"><div class="row"><span>Humeur</span><b id="pPsy">– / 30</b></div><div class="bar"><i id="bPsy"></i></div></div>
+            <div class="part"><div class="row"><span>Discipline</span><b id="pDisc">– / 30</b></div><div class="bar"><i id="bDisc"></i></div></div>
+          </div>
+          <div class="score-help">Un trade perdant mais discipliné peut avoir un bon score. Un gain obtenu sur un coup de tête, non.</div>
+        </aside>
       </div>
     </form>
   </section>
 
   <section class="card">
-    <h2>Analyse psychologique</h2>
+    <h2><span class="ico">🧠</span> Analyse psychologique</h2>
     <div class="table-wrap" id="psy"></div>
     <div class="insight" id="insight" hidden></div>
   </section>
 
   <section class="card">
-    <h2>Mes trades</h2>
+    <h2><span class="ico">📒</span> Mes trades</h2>
     <div class="table-wrap" id="list"></div>
   </section>
 
   <section class="card">
-    <h2>Sauvegarde</h2>
+    <h2><span class="ico">💾</span> Sauvegarde</h2>
     <div class="tools">
       <button type="button" id="exportBtn">Exporter (fichier de sauvegarde)</button>
       <button type="button" id="importBtn">Importer une sauvegarde</button>
@@ -205,6 +342,21 @@
   var trades = [];
   var editingId = null;
 
+  // Humeurs : points sur 30 et emoji. Les noms restent identiques à l'ancienne version.
+  var MOODS = [
+    { name: 'Calme', emoji: '😌', pts: 30 },
+    { name: 'Concentré', emoji: '🎯', pts: 30 },
+    { name: 'Confiant', emoji: '💪', pts: 25 },
+    { name: 'Hésitant', emoji: '🤔', pts: 15 },
+    { name: 'Fatigué', emoji: '😴', pts: 10 },
+    { name: 'Anxieux', emoji: '😰', pts: 10 },
+    { name: 'Euphorique', emoji: '🤩', pts: 8 },
+    { name: 'Impatient (FOMO)', emoji: '⏱️', pts: 5 },
+    { name: 'Frustré (revanche)', emoji: '😤', pts: 0 }
+  ];
+  var MOOD_BY_NAME = {};
+  MOODS.forEach(function (m) { MOOD_BY_NAME[m.name] = m; });
+
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -218,7 +370,9 @@
   }
 
   var nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var nfPrice = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
   function fmt(n) { return nf.format(n); }
+  function fmtPrice(n) { return nfPrice.format(n); }
   function signed(n) { return (n > 0 ? '+' : '') + fmt(n); }
   function cls(n) { return n > 0 ? 'gain' : (n < 0 ? 'loss' : ''); }
   function pnl(t) {
@@ -240,7 +394,43 @@
     var p = String(iso).split('-');
     return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
   }
+  function moodLabel(name) {
+    var m = MOOD_BY_NAME[name];
+    return (m ? m.emoji + ' ' : '') + esc(name);
+  }
 
+  // ---------- Score automatique ----------
+  // Résultat (40) : un gain vaut au moins 25, une perte au plus 15, modulé par le % gagné ou perdu.
+  // Humeur (30) : selon l'état psychologique choisi.
+  // Discipline (30) : 10 points par case cochée.
+  // Les anciens trades sans infos de discipline sont notés sur Résultat + Humeur, ramené sur 100.
+  function scoreParts(t) {
+    var p = pnl(t);
+    var invest = Math.abs(t.entree * t.quantite);
+    var pct = invest ? Math.abs(p) / invest * 100 : 0;
+    var res;
+    if (p > 0) res = 25 + 15 * Math.tanh(pct);
+    else if (p < 0) res = 15 - 15 * Math.tanh(pct);
+    else res = 20;
+    var mood = MOOD_BY_NAME[t.etat];
+    var psy = mood ? mood.pts : 15;
+    var disc = null;
+    if (t.discipline) {
+      disc = (t.discipline.plan ? 10 : 0) + (t.discipline.stop ? 10 : 0) + (t.discipline.taille ? 10 : 0);
+    }
+    var total = disc === null ? (res + psy) / 70 * 100 : res + psy + disc;
+    return { res: Math.round(res), psy: psy, disc: disc, total: Math.round(total) };
+  }
+  function score(t) { return scoreParts(t).total; }
+  function scoreCls(s) { return s >= 70 ? 'gain' : (s >= 45 ? 'warn' : 'loss'); }
+  function verdict(s) {
+    if (s >= 85) return 'Trade exemplaire 🏆';
+    if (s >= 70) return 'Bon trade 👍';
+    if (s >= 45) return 'Peut mieux faire';
+    return 'Trade à analyser ⚠️';
+  }
+
+  // ---------- Affichage ----------
   function renderStats() {
     var n = trades.length;
     var total = 0, wins = 0, scoreSum = 0, best = null, worst = null;
@@ -248,21 +438,50 @@
       var p = pnl(t);
       total += p;
       if (p > 0) wins++;
-      scoreSum += Number(t.score) || 0;
+      scoreSum += score(t);
       if (best === null || p > best) best = p;
       if (worst === null || p < worst) worst = p;
     });
+    var winRate = n ? Math.round(wins / n * 100) : null;
+    var avgScore = n ? Math.round(scoreSum / n) : null;
     var items = [
       ['Trades', String(n), ''],
       ['Résultat total', n ? signed(total) : '0,00', n ? cls(total) : ''],
-      ['Taux de réussite', n ? Math.round(wins / n * 100) + ' %' : '–', ''],
-      ['Score moyen', n ? Math.round(scoreSum / n) + ' / 100' : '–', ''],
+      ['Taux de réussite', n ? winRate + ' %' : '–', n ? (winRate >= 50 ? 'gain' : 'loss') : ''],
+      ['Score moyen', n ? avgScore + ' / 100' : '–', n ? scoreCls(avgScore) : ''],
       ['Meilleur trade', n ? signed(best) : '–', n ? cls(best) : ''],
       ['Pire trade', n ? signed(worst) : '–', n ? cls(worst) : '']
     ];
     el('stats').innerHTML = items.map(function (i) {
-      return '<div class="stat"><div class="label">' + i[0] + '</div><div class="value ' + i[2] + '">' + i[1] + '</div></div>';
+      return '<div class="stat ' + i[2] + '"><div class="label">' + i[0] + '</div><div class="value ' + i[2] + '">' + i[1] + '</div></div>';
     }).join('');
+    renderCurve();
+  }
+
+  function renderCurve() {
+    var box = el('curveBox');
+    if (trades.length < 2) { box.hidden = true; return; }
+    box.hidden = false;
+    var sorted = trades.slice().sort(function (a, b) {
+      if (a.date === b.date) return a.id - b.id;
+      return a.date < b.date ? -1 : 1;
+    });
+    var pts = [0], cum = 0;
+    sorted.forEach(function (t) { cum += pnl(t); pts.push(cum); });
+    var min = Math.min.apply(null, pts), max = Math.max.apply(null, pts);
+    if (max === min) { max += 1; min -= 1; }
+    var W = 600, H = 120, pad = 8;
+    function x(i) { return i / (pts.length - 1) * W; }
+    function y(v) { return pad + (max - v) / (max - min) * (H - pad * 2); }
+    var line = pts.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ');
+    var color = cum >= 0 ? 'var(--gain)' : 'var(--loss)';
+    var zero = y(0).toFixed(1);
+    el('curve').innerHTML =
+      '<defs><linearGradient id="fillG" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + color + '" stop-opacity=".35"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="0" x2="' + W + '" y1="' + zero + '" y2="' + zero + '" stroke="var(--border)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>' +
+      '<polygon points="0,' + H + ' ' + line + ' ' + W + ',' + H + '" fill="url(#fillG)"/>' +
+      '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
   }
 
   function renderPsy() {
@@ -274,7 +493,7 @@
       groups[k].n++;
       if (p > 0) groups[k].wins++;
       groups[k].total += p;
-      groups[k].score += Number(t.score) || 0;
+      groups[k].score += score(t);
     });
     var keys = Object.keys(groups);
     var box = el('psy');
@@ -285,11 +504,15 @@
       return;
     }
     keys.sort(function (a, b) { return groups[b].total - groups[a].total; });
-    var html = '<table><thead><tr><th>État</th><th>Trades</th><th>Réussite</th><th>Score moyen</th><th>Résultat</th></tr></thead><tbody>';
+    var html = '<table><thead><tr><th>Humeur</th><th>Trades</th><th>Réussite</th><th>Score moyen</th><th>Résultat</th></tr></thead><tbody>';
     keys.forEach(function (k) {
       var g = groups[k];
-      html += '<tr><td>' + esc(k) + '</td><td>' + g.n + '</td><td>' + Math.round(g.wins / g.n * 100) + ' %</td><td>' +
-        Math.round(g.score / g.n) + '</td><td class="' + cls(g.total) + '"><strong>' + signed(g.total) + '</strong></td></tr>';
+      var wr = Math.round(g.wins / g.n * 100);
+      var sc = Math.round(g.score / g.n);
+      html += '<tr class="row-' + (g.total >= 0 ? 'gain' : 'loss') + '"><td>' + moodLabel(k) + '</td><td>' + g.n + '</td>' +
+        '<td>' + wr + ' %<span class="winbar"><i style="width:' + wr + '%"></i></span></td>' +
+        '<td><span class="badge ' + scoreCls(sc) + '">' + sc + '</span></td>' +
+        '<td><span class="pill ' + cls(g.total) + '">' + signed(g.total) + '</span></td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
@@ -297,8 +520,8 @@
     if (keys.length > 1) {
       var bestK = keys[0], worstK = keys[keys.length - 1];
       ins.hidden = false;
-      ins.innerHTML = 'Votre meilleur état jusqu\'ici : <strong>' + esc(bestK) + '</strong> (' + signed(groups[bestK].total) +
-        '). Le plus coûteux : <strong>' + esc(worstK) + '</strong> (' + signed(groups[worstK].total) + '). Plus vous avez de trades, plus ce constat est fiable.';
+      ins.innerHTML = '✅ Votre meilleure humeur jusqu\'ici : <strong class="gain">' + moodLabel(bestK) + '</strong> (' + signed(groups[bestK].total) +
+        ').<br>❌ La plus coûteuse : <strong class="loss">' + moodLabel(worstK) + '</strong> (' + signed(groups[worstK].total) + '). Plus vous avez de trades, plus ce constat est fiable.';
     } else {
       ins.hidden = true;
     }
@@ -315,19 +538,20 @@
       return a.date < b.date ? 1 : -1;
     });
     var html = '<table><thead><tr><th>Date</th><th>Actif</th><th>Sens</th><th>Entrée</th><th>Sortie</th><th>Qté</th>' +
-      '<th>Résultat</th><th>Score</th><th>État</th><th>Notes</th><th></th></tr></thead><tbody>';
+      '<th>Résultat</th><th>Score</th><th>Humeur</th><th>Notes</th><th></th></tr></thead><tbody>';
     sorted.forEach(function (t) {
       var p = pnl(t);
-      html += '<tr>' +
+      var s = score(t);
+      html += '<tr class="row-' + (p >= 0 ? 'gain' : 'loss') + '">' +
         '<td>' + esc(frDate(t.date)) + '</td>' +
         '<td><strong>' + esc(t.actif) + '</strong></td>' +
-        '<td>' + (t.sens === 'short' ? 'Vente' : 'Achat') + '</td>' +
-        '<td>' + fmt(t.entree) + '</td>' +
-        '<td>' + fmt(t.sortie) + '</td>' +
-        '<td>' + esc(t.quantite) + '</td>' +
+        '<td><span class="side ' + (t.sens === 'short' ? 'short">▼ Vente' : 'long">▲ Achat') + '</span></td>' +
+        '<td class="num">' + fmtPrice(t.entree) + '</td>' +
+        '<td class="num">' + fmtPrice(t.sortie) + '</td>' +
+        '<td class="num">' + esc(new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 8 }).format(t.quantite)) + '</td>' +
         '<td><span class="pill ' + cls(p) + '">' + signed(p) + '</span></td>' +
-        '<td><span class="badge">' + esc(t.score) + '</span></td>' +
-        '<td>' + esc(t.etat) + '</td>' +
+        '<td><span class="badge ' + scoreCls(s) + '">' + s + '</span></td>' +
+        '<td>' + moodLabel(t.etat) + '</td>' +
         '<td class="notes">' + esc(t.notes) + '</td>' +
         '<td><button type="button" class="small" data-edit="' + t.id + '">Modifier</button> ' +
         '<button type="button" class="small danger" data-del="' + t.id + '">Supprimer</button></td>' +
@@ -339,49 +563,95 @@
 
   function renderAll() { renderStats(); renderPsy(); renderList(); }
 
-  function updatePreview() {
-    var e = parseFloat(el('entree').value);
-    var s = parseFloat(el('sortie').value);
-    var q = parseFloat(el('quantite').value);
-    var box = el('preview');
-    if (isNaN(e) || isNaN(s) || isNaN(q)) { box.textContent = ''; box.className = 'preview'; return; }
-    var p = (s - e) * q * (el('sens').value === 'short' ? -1 : 1);
-    box.className = 'preview ' + cls(p);
-    box.textContent = (p > 0 ? 'Gain : ' : (p < 0 ? 'Perte : ' : 'Résultat : ')) + signed(p);
+  // ---------- Formulaire ----------
+  el('moods').innerHTML = MOODS.map(function (m, i) {
+    var tone = m.pts >= 25 ? 'good' : (m.pts >= 15 ? 'mid' : 'bad');
+    return '<label class="chip ' + tone + '"><input type="radio" name="etat" value="' + esc(m.name) + '"' + (i === 0 ? ' checked' : '') +
+      '><span>' + m.emoji + ' ' + esc(m.name) + '</span></label>';
+  }).join('');
+
+  function getSens() { return document.querySelector('input[name="sens"]:checked').value; }
+  function setSens(v) { (v === 'short' ? el('sensShort') : el('sensLong')).checked = true; }
+  function getEtat() { var c = document.querySelector('input[name="etat"]:checked'); return c ? c.value : MOODS[0].name; }
+  function setEtat(v) {
+    var inputs = document.querySelectorAll('input[name="etat"]');
+    var found = false;
+    for (var i = 0; i < inputs.length; i++) { inputs[i].checked = inputs[i].value === v; if (inputs[i].checked) found = true; }
+    if (!found) inputs[0].checked = true;
   }
+
+  function formTrade() {
+    return {
+      date: el('date').value,
+      actif: el('actif').value.trim(),
+      sens: getSens(),
+      entree: parseFloat(el('entree').value),
+      sortie: parseFloat(el('sortie').value),
+      quantite: parseFloat(el('quantite').value),
+      etat: getEtat(),
+      discipline: { plan: el('dPlan').checked, stop: el('dStop').checked, taille: el('dTaille').checked },
+      notes: el('notes').value.trim()
+    };
+  }
+
+  function setBar(id, val, max) {
+    var b = el(id);
+    var r = val / max;
+    b.style.width = Math.round(r * 100) + '%';
+    b.style.background = r >= .7 ? 'var(--gain)' : (r >= .45 ? 'var(--warn)' : 'var(--loss)');
+  }
+
+  function updatePreview() {
+    var t = formTrade();
+    var box = el('preview');
+    var ring = el('ring');
+    if (isNaN(t.entree) || isNaN(t.sortie) || isNaN(t.quantite)) {
+      box.textContent = ''; box.className = 'preview';
+      el('scoreNum').textContent = '–';
+      ring.style.setProperty('--p', 0);
+      ring.style.setProperty('--c', 'var(--muted)');
+      el('verdict').textContent = 'Remplissez le trade';
+      ['Res', 'Psy', 'Disc'].forEach(function (k) { el('b' + k).style.width = '0'; });
+      el('pRes').textContent = '– / 40'; el('pPsy').textContent = '– / 30'; el('pDisc').textContent = '– / 30';
+      return;
+    }
+    var p = pnl(t);
+    box.className = 'preview ' + cls(p);
+    box.textContent = (p > 0 ? '🟢 Gain : ' : (p < 0 ? '🔴 Perte : ' : 'Résultat : ')) + signed(p);
+
+    var sp = scoreParts(t);
+    var c = 'var(--' + scoreCls(sp.total) + ')';
+    el('scoreNum').textContent = sp.total;
+    ring.style.setProperty('--p', sp.total);
+    ring.style.setProperty('--c', c);
+    el('verdict').textContent = verdict(sp.total);
+    el('verdict').style.color = c;
+    el('pRes').textContent = sp.res + ' / 40'; setBar('bRes', sp.res, 40);
+    el('pPsy').textContent = sp.psy + ' / 30'; setBar('bPsy', sp.psy, 30);
+    el('pDisc').textContent = sp.disc + ' / 30'; setBar('bDisc', sp.disc, 30);
+  }
+
+  function setTitle(text) { el('formTitle').innerHTML = '<span class="ico">✍️</span> ' + text; }
 
   function resetForm() {
     el('tradeForm').reset();
     el('date').value = today();
-    el('scoreVal').textContent = el('score').value;
     editingId = null;
-    el('formTitle').textContent = 'Ajouter un trade';
+    setTitle('Ajouter un trade');
     el('submitBtn').textContent = 'Ajouter le trade';
     el('cancelBtn').hidden = true;
     updatePreview();
   }
 
-  el('score').addEventListener('input', function () { el('scoreVal').textContent = el('score').value; });
-  ['entree', 'sortie', 'quantite', 'sens'].forEach(function (id) {
-    el(id).addEventListener('input', updatePreview);
-    el(id).addEventListener('change', updatePreview);
-  });
+  el('tradeForm').addEventListener('input', updatePreview);
+  el('tradeForm').addEventListener('change', updatePreview);
 
   el('tradeForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var t = {
-      id: editingId !== null ? editingId : Date.now(),
-      date: el('date').value,
-      actif: el('actif').value.trim(),
-      sens: el('sens').value,
-      entree: parseFloat(el('entree').value),
-      sortie: parseFloat(el('sortie').value),
-      quantite: parseFloat(el('quantite').value),
-      etat: el('etat').value,
-      score: parseInt(el('score').value, 10),
-      notes: el('notes').value.trim()
-    };
+    var t = formTrade();
     if (!t.actif || isNaN(t.entree) || isNaN(t.sortie) || isNaN(t.quantite)) return;
+    t.id = editingId !== null ? editingId : Date.now();
+    t.score = score(t);
     if (editingId !== null) {
       trades = trades.map(function (x) { return x.id === editingId ? t : x; });
     } else {
@@ -412,15 +682,17 @@
       editingId = t.id;
       el('date').value = t.date;
       el('actif').value = t.actif;
-      el('sens').value = t.sens;
+      setSens(t.sens);
       el('entree').value = t.entree;
       el('sortie').value = t.sortie;
       el('quantite').value = t.quantite;
-      el('etat').value = t.etat;
-      el('score').value = t.score;
-      el('scoreVal').textContent = t.score;
+      setEtat(t.etat);
+      var d = t.discipline || {};
+      el('dPlan').checked = !!d.plan;
+      el('dStop').checked = !!d.stop;
+      el('dTaille').checked = !!d.taille;
       el('notes').value = t.notes || '';
-      el('formTitle').textContent = 'Modifier le trade';
+      setTitle('Modifier le trade');
       el('submitBtn').textContent = 'Enregistrer les modifications';
       el('cancelBtn').hidden = false;
       updatePreview();
@@ -429,7 +701,8 @@
   });
 
   el('exportBtn').addEventListener('click', function () {
-    var blob = new Blob([JSON.stringify(trades, null, 2)], { type: 'application/json' });
+    var data = trades.map(function (t) { var c = Object.assign({}, t); c.score = score(t); return c; });
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'journal-trading-' + today() + '.json';
@@ -454,7 +727,7 @@
         if (!ok) throw new Error('format');
         if (confirm('Remplacer les trades actuels par ceux de la sauvegarde (' + data.length + ' trades) ?')) {
           trades = data.map(function (t, i) {
-            return {
+            var c = {
               id: t.id || (Date.now() + i),
               date: t.date || today(),
               actif: t.actif,
@@ -463,9 +736,13 @@
               sortie: Number(t.sortie),
               quantite: Number(t.quantite),
               etat: t.etat || 'Non précisé',
-              score: Number(t.score) || 0,
               notes: t.notes || ''
             };
+            if (t.discipline && typeof t.discipline === 'object') {
+              c.discipline = { plan: !!t.discipline.plan, stop: !!t.discipline.stop, taille: !!t.discipline.taille };
+            }
+            c.score = score(c);
+            return c;
           });
           save();
           renderAll();
