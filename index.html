@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal de Trading</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1c2430;
+    --muted: #6b7686;
+    --border: #e1e5ea;
+    --accent: #3b6fe0;
+    --gain: #12935a;
+    --gain-bg: #e3f5ec;
+    --loss: #d23a3a;
+    --loss-bg: #fbe7e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151b;
+      --card: #1a2029;
+      --text: #e8ecf1;
+      --muted: #94a0b0;
+      --border: #2a3340;
+      --accent: #6c9bff;
+      --gain: #3ecf8e;
+      --gain-bg: #14301f;
+      --loss: #ff6b6b;
+      --loss-bg: #3a1a1a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1050px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 14px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .stat { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+  .stat .label { color: var(--muted); font-size: .8rem; }
+  .stat .value { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+  .gain { color: var(--gain); }
+  .loss { color: var(--loss); }
+  form .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .full { grid-column: 1 / -1; }
+  .score-row { display: flex; align-items: center; gap: 12px; }
+  .score-row input { padding: 0; }
+  .score-val { font-weight: 700; min-width: 2.2em; text-align: right; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  button {
+    font: inherit;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: var(--loss); }
+  button.small { padding: 4px 9px; font-size: .8rem; }
+  .preview { margin-top: 12px; font-weight: 600; min-height: 1.4em; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+  td.notes { white-space: normal; min-width: 160px; color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: .85rem; }
+  .pill.gain { background: var(--gain-bg); }
+  .pill.loss { background: var(--loss-bg); }
+  .badge { display: inline-block; min-width: 2.4em; text-align: center; padding: 2px 7px; border-radius: 6px; background: var(--bg); font-weight: 600; }
+  .empty { color: var(--muted); padding: 14px 0; }
+  .insight { margin-top: 12px; padding: 10px 12px; background: var(--bg); border-radius: 8px; color: var(--muted); font-size: .9rem; }
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: .82rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Journal de Trading</h1>
+  <p class="sub">Notez chaque trade, son résultat et votre état d'esprit pour repérer ce qui marche.</p>
+
+  <section class="card">
+    <h2>Statistiques</h2>
+    <div class="grid" id="stats"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle">Ajouter un trade</h2>
+    <form id="tradeForm" autocomplete="off">
+      <div class="fields">
+        <div>
+          <label for="date">Date</label>
+          <input type="date" id="date" required>
+        </div>
+        <div>
+          <label for="actif">Actif (ex : EUR/USD, AAPL, BTC)</label>
+          <input type="text" id="actif" required>
+        </div>
+        <div>
+          <label for="sens">Sens</label>
+          <select id="sens">
+            <option value="long">Achat (long)</option>
+            <option value="short">Vente (short)</option>
+          </select>
+        </div>
+        <div>
+          <label for="entree">Prix d'entrée</label>
+          <input type="number" id="entree" step="any" required>
+        </div>
+        <div>
+          <label for="sortie">Prix de sortie</label>
+          <input type="number" id="sortie" step="any" required>
+        </div>
+        <div>
+          <label for="quantite">Quantité</label>
+          <input type="number" id="quantite" step="any" min="0" value="1" required>
+        </div>
+        <div>
+          <label for="etat">État psychologique pendant le trade</label>
+          <select id="etat">
+            <option>Calme</option>
+            <option>Confiant</option>
+            <option>Concentré</option>
+            <option>Hésitant</option>
+            <option>Anxieux</option>
+            <option>Impatient (FOMO)</option>
+            <option>Euphorique</option>
+            <option>Frustré (revanche)</option>
+            <option>Fatigué</option>
+          </select>
+        </div>
+        <div>
+          <label for="score">Score du trade (0 à 100)</label>
+          <div class="score-row">
+            <input type="range" id="score" min="0" max="100" value="50">
+            <span class="score-val" id="scoreVal">50</span>
+          </div>
+        </div>
+        <div class="full">
+          <label for="notes">Notes (pourquoi ce trade, ce que j'ai ressenti, ce que j'apprends)</label>
+          <textarea id="notes" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="btns">
+        <button type="submit" class="primary" id="submitBtn">Ajouter le trade</button>
+        <button type="button" id="cancelBtn" hidden>Annuler la modification</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Analyse psychologique</h2>
+    <div class="table-wrap" id="psy"></div>
+    <div class="insight" id="insight" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Mes trades</h2>
+    <div class="table-wrap" id="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Sauvegarde</h2>
+    <div class="tools">
+      <button type="button" id="exportBtn">Exporter (fichier de sauvegarde)</button>
+      <button type="button" id="importBtn">Importer une sauvegarde</button>
+      <button type="button" class="danger" id="clearBtn">Tout effacer</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+    <p class="hint">Les trades sont enregistrés dans ce navigateur, sur cet appareil. Exportez régulièrement une sauvegarde pour ne rien perdre.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var KEY = 'journal-trading-v1';
+  var trades = [];
+  var editingId = null;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      trades = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(trades)) trades = [];
+    } catch (e) { trades = []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(trades)); }
+    catch (e) { alert("Impossible d'enregistrer dans ce navigateur. Pensez à exporter une sauvegarde."); }
+  }
+
+  var nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function fmt(n) { return nf.format(n); }
+  function signed(n) { return (n > 0 ? '+' : '') + fmt(n); }
+  function cls(n) { return n > 0 ? 'gain' : (n < 0 ? 'loss' : ''); }
+  function pnl(t) {
+    return (t.sortie - t.entree) * t.quantite * (t.sens === 'short' ? -1 : 1);
+  }
+  function el(id) { return document.getElementById(id); }
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+  function today() {
+    var d = new Date();
+    var m = ('0' + (d.getMonth() + 1)).slice(-2);
+    var j = ('0' + d.getDate()).slice(-2);
+    return d.getFullYear() + '-' + m + '-' + j;
+  }
+  function frDate(iso) {
+    var p = String(iso).split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
+  }
+
+  function renderStats() {
+    var n = trades.length;
+    var total = 0, wins = 0, scoreSum = 0, best = null, worst = null;
+    trades.forEach(function (t) {
+      var p = pnl(t);
+      total += p;
+      if (p > 0) wins++;
+      scoreSum += Number(t.score) || 0;
+      if (best === null || p > best) best = p;
+      if (worst === null || p < worst) worst = p;
+    });
+    var items = [
+      ['Trades', String(n), ''],
+      ['Résultat total', n ? signed(total) : '0,00', n ? cls(total) : ''],
+      ['Taux de réussite', n ? Math.round(wins / n * 100) + ' %' : '–', ''],
+      ['Score moyen', n ? Math.round(scoreSum / n) + ' / 100' : '–', ''],
+      ['Meilleur trade', n ? signed(best) : '–', n ? cls(best) : ''],
+      ['Pire trade', n ? signed(worst) : '–', n ? cls(worst) : '']
+    ];
+    el('stats').innerHTML = items.map(function (i) {
+      return '<div class="stat"><div class="label">' + i[0] + '</div><div class="value ' + i[2] + '">' + i[1] + '</div></div>';
+    }).join('');
+  }
+
+  function renderPsy() {
+    var groups = {};
+    trades.forEach(function (t) {
+      var k = t.etat || 'Non précisé';
+      if (!groups[k]) groups[k] = { n: 0, wins: 0, total: 0, score: 0 };
+      var p = pnl(t);
+      groups[k].n++;
+      if (p > 0) groups[k].wins++;
+      groups[k].total += p;
+      groups[k].score += Number(t.score) || 0;
+    });
+    var keys = Object.keys(groups);
+    var box = el('psy');
+    var ins = el('insight');
+    if (!keys.length) {
+      box.innerHTML = '<div class="empty">Ajoutez des trades pour voir quel état d\'esprit vous réussit le mieux.</div>';
+      ins.hidden = true;
+      return;
+    }
+    keys.sort(function (a, b) { return groups[b].total - groups[a].total; });
+    var html = '<table><thead><tr><th>État</th><th>Trades</th><th>Réussite</th><th>Score moyen</th><th>Résultat</th></tr></thead><tbody>';
+    keys.forEach(function (k) {
+      var g = groups[k];
+      html += '<tr><td>' + esc(k) + '</td><td>' + g.n + '</td><td>' + Math.round(g.wins / g.n * 100) + ' %</td><td>' +
+        Math.round(g.score / g.n) + '</td><td class="' + cls(g.total) + '"><strong>' + signed(g.total) + '</strong></td></tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+
+    if (keys.length > 1) {
+      var bestK = keys[0], worstK = keys[keys.length - 1];
+      ins.hidden = false;
+      ins.innerHTML = 'Votre meilleur état jusqu\'ici : <strong>' + esc(bestK) + '</strong> (' + signed(groups[bestK].total) +
+        '). Le plus coûteux : <strong>' + esc(worstK) + '</strong> (' + signed(groups[worstK].total) + '). Plus vous avez de trades, plus ce constat est fiable.';
+    } else {
+      ins.hidden = true;
+    }
+  }
+
+  function renderList() {
+    var box = el('list');
+    if (!trades.length) {
+      box.innerHTML = '<div class="empty">Aucun trade pour l\'instant. Ajoutez le premier avec le formulaire ci-dessus.</div>';
+      return;
+    }
+    var sorted = trades.slice().sort(function (a, b) {
+      if (a.date === b.date) return b.id - a.id;
+      return a.date < b.date ? 1 : -1;
+    });
+    var html = '<table><thead><tr><th>Date</th><th>Actif</th><th>Sens</th><th>Entrée</th><th>Sortie</th><th>Qté</th>' +
+      '<th>Résultat</th><th>Score</th><th>État</th><th>Notes</th><th></th></tr></thead><tbody>';
+    sorted.forEach(function (t) {
+      var p = pnl(t);
+      html += '<tr>' +
+        '<td>' + esc(frDate(t.date)) + '</td>' +
+        '<td><strong>' + esc(t.actif) + '</strong></td>' +
+        '<td>' + (t.sens === 'short' ? 'Vente' : 'Achat') + '</td>' +
+        '<td>' + fmt(t.entree) + '</td>' +
+        '<td>' + fmt(t.sortie) + '</td>' +
+        '<td>' + esc(t.quantite) + '</td>' +
+        '<td><span class="pill ' + cls(p) + '">' + signed(p) + '</span></td>' +
+        '<td><span class="badge">' + esc(t.score) + '</span></td>' +
+        '<td>' + esc(t.etat) + '</td>' +
+        '<td class="notes">' + esc(t.notes) + '</td>' +
+        '<td><button type="button" class="small" data-edit="' + t.id + '">Modifier</button> ' +
+        '<button type="button" class="small danger" data-del="' + t.id + '">Supprimer</button></td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+  }
+
+  function renderAll() { renderStats(); renderPsy(); renderList(); }
+
+  function updatePreview() {
+    var e = parseFloat(el('entree').value);
+    var s = parseFloat(el('sortie').value);
+    var q = parseFloat(el('quantite').value);
+    var box = el('preview');
+    if (isNaN(e) || isNaN(s) || isNaN(q)) { box.textContent = ''; box.className = 'preview'; return; }
+    var p = (s - e) * q * (el('sens').value === 'short' ? -1 : 1);
+    box.className = 'preview ' + cls(p);
+    box.textContent = (p > 0 ? 'Gain : ' : (p < 0 ? 'Perte : ' : 'Résultat : ')) + signed(p);
+  }
+
+  function resetForm() {
+    el('tradeForm').reset();
+    el('date').value = today();
+    el('scoreVal').textContent = el('score').value;
+    editingId = null;
+    el('formTitle').textContent = 'Ajouter un trade';
+    el('submitBtn').textContent = 'Ajouter le trade';
+    el('cancelBtn').hidden = true;
+    updatePreview();
+  }
+
+  el('score').addEventListener('input', function () { el('scoreVal').textContent = el('score').value; });
+  ['entree', 'sortie', 'quantite', 'sens'].forEach(function (id) {
+    el(id).addEventListener('input', updatePreview);
+    el(id).addEventListener('change', updatePreview);
+  });
+
+  el('tradeForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var t = {
+      id: editingId !== null ? editingId : Date.now(),
+      date: el('date').value,
+      actif: el('actif').value.trim(),
+      sens: el('sens').value,
+      entree: parseFloat(el('entree').value),
+      sortie: parseFloat(el('sortie').value),
+      quantite: parseFloat(el('quantite').value),
+      etat: el('etat').value,
+      score: parseInt(el('score').value, 10),
+      notes: el('notes').value.trim()
+    };
+    if (!t.actif || isNaN(t.entree) || isNaN(t.sortie) || isNaN(t.quantite)) return;
+    if (editingId !== null) {
+      trades = trades.map(function (x) { return x.id === editingId ? t : x; });
+    } else {
+      trades.push(t);
+    }
+    save();
+    resetForm();
+    renderAll();
+  });
+
+  el('cancelBtn').addEventListener('click', resetForm);
+
+  el('list').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    if (!b) return;
+    var delId = b.getAttribute('data-del');
+    var editId = b.getAttribute('data-edit');
+    if (delId) {
+      if (confirm('Supprimer ce trade ?')) {
+        trades = trades.filter(function (x) { return String(x.id) !== delId; });
+        save();
+        if (editingId !== null && String(editingId) === delId) resetForm();
+        renderAll();
+      }
+    } else if (editId) {
+      var t = trades.filter(function (x) { return String(x.id) === editId; })[0];
+      if (!t) return;
+      editingId = t.id;
+      el('date').value = t.date;
+      el('actif').value = t.actif;
+      el('sens').value = t.sens;
+      el('entree').value = t.entree;
+      el('sortie').value = t.sortie;
+      el('quantite').value = t.quantite;
+      el('etat').value = t.etat;
+      el('score').value = t.score;
+      el('scoreVal').textContent = t.score;
+      el('notes').value = t.notes || '';
+      el('formTitle').textContent = 'Modifier le trade';
+      el('submitBtn').textContent = 'Enregistrer les modifications';
+      el('cancelBtn').hidden = false;
+      updatePreview();
+      el('tradeForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  el('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(trades, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'journal-trading-' + today() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  el('importBtn').addEventListener('click', function () { el('importFile').click(); });
+  el('importFile').addEventListener('change', function () {
+    var f = el('importFile').files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var data = JSON.parse(r.result);
+        if (!Array.isArray(data)) throw new Error('format');
+        var ok = data.every(function (t) {
+          return t && typeof t.actif === 'string' && isFinite(t.entree) && isFinite(t.sortie) && isFinite(t.quantite);
+        });
+        if (!ok) throw new Error('format');
+        if (confirm('Remplacer les trades actuels par ceux de la sauvegarde (' + data.length + ' trades) ?')) {
+          trades = data.map(function (t, i) {
+            return {
+              id: t.id || (Date.now() + i),
+              date: t.date || today(),
+              actif: t.actif,
+              sens: t.sens === 'short' ? 'short' : 'long',
+              entree: Number(t.entree),
+              sortie: Number(t.sortie),
+              quantite: Number(t.quantite),
+              etat: t.etat || 'Non précisé',
+              score: Number(t.score) || 0,
+              notes: t.notes || ''
+            };
+          });
+          save();
+          renderAll();
+        }
+      } catch (e) {
+        alert("Ce fichier n'est pas une sauvegarde valide du journal.");
+      }
+      el('importFile').value = '';
+    };
+    r.readAsText(f);
+  });
+
+  el('clearBtn').addEventListener('click', function () {
+    if (!trades.length) return;
+    if (confirm('Effacer tous les trades ? Pensez à exporter une sauvegarde avant. Cette action est définitive.')) {
+      trades = [];
+      save();
+      resetForm();
+      renderAll();
+    }
+  });
+
+  load();
+  resetForm();
+  renderAll();
+})();
+</script>
+</body>
+</html>
