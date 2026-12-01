@@ -1,0 +1,3 @@
+{
+	"extends": "@journal-trading/config/tsconfig.base.json"
+}

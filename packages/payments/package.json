@@ -1,0 +1,21 @@
+{
+	"name": "@journal-trading/payments",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@journal-trading/db": "workspace:*",
+		"@whop/sdk": "2.8.1",
+		"drizzle-orm": "catalog:"
+	},
+	"devDependencies": {
+		"@journal-trading/config": "workspace:*",
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

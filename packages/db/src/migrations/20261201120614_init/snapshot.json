@@ -1,0 +1,4184 @@
+{
+	"type": "base",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "0f51327f-e68e-41cd-b52d-3e8e0692c3c2",
+	"prevIds": ["00000000-0000-0000-0000-000000000000"],
+	"footprints": [
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "ai_insight_kind"],
+			"writes": [
+				"s|enum|public.ai_insight_kind",
+				"n|enum|public.ai_insight_kind",
+				"e|enum|public.ai_insight_kind",
+				"n|type|public.ai_insight_kind"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "ai_message_role"],
+			"writes": [
+				"s|enum|public.ai_message_role",
+				"n|enum|public.ai_message_role",
+				"e|enum|public.ai_message_role",
+				"n|type|public.ai_message_role"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "subscription_status"],
+			"writes": [
+				"s|enum|public.subscription_status",
+				"n|enum|public.subscription_status",
+				"e|enum|public.subscription_status",
+				"n|type|public.subscription_status"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "checkin_phase"],
+			"writes": [
+				"s|enum|public.checkin_phase",
+				"n|enum|public.checkin_phase",
+				"e|enum|public.checkin_phase",
+				"n|type|public.checkin_phase"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "asset_class"],
+			"writes": [
+				"s|enum|public.asset_class",
+				"n|enum|public.asset_class",
+				"e|enum|public.asset_class",
+				"n|type|public.asset_class"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "trade_side"],
+			"writes": [
+				"s|enum|public.trade_side",
+				"n|enum|public.trade_side",
+				"e|enum|public.trade_side",
+				"n|type|public.trade_side"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "trade_status"],
+			"writes": [
+				"s|enum|public.trade_status",
+				"n|enum|public.trade_status",
+				"e|enum|public.trade_status",
+				"n|type|public.trade_status"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "ai_conversation"],
+			"writes": [
+				"s|tbl|public.ai_conversation",
+				"n|tbl|public.ai_conversation",
+				"e|tbl|public.ai_conversation",
+				"n|rel|public.ai_conversation",
+				"n|type|public.ai_conversation",
+				"n|rel|public.ai_conversation_pkey",
+				"n|rel|public.ai_conversation_openai_session_id_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "ai_insight"],
+			"writes": [
+				"s|tbl|public.ai_insight",
+				"n|tbl|public.ai_insight",
+				"e|tbl|public.ai_insight",
+				"n|rel|public.ai_insight",
+				"n|type|public.ai_insight",
+				"n|rel|public.ai_insight_pkey"
+			],
+			"reads": ["n|sch|public", "n|enum|public.ai_insight_kind"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "ai_message"],
+			"writes": [
+				"s|tbl|public.ai_message",
+				"n|tbl|public.ai_message",
+				"e|tbl|public.ai_message",
+				"n|rel|public.ai_message",
+				"n|type|public.ai_message",
+				"n|rel|public.ai_message_pkey"
+			],
+			"reads": ["n|sch|public", "n|enum|public.ai_message_role"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "account"],
+			"writes": [
+				"s|tbl|public.account",
+				"n|tbl|public.account",
+				"e|tbl|public.account",
+				"n|rel|public.account",
+				"n|type|public.account",
+				"n|rel|public.account_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "session"],
+			"writes": [
+				"s|tbl|public.session",
+				"n|tbl|public.session",
+				"e|tbl|public.session",
+				"n|rel|public.session",
+				"n|type|public.session",
+				"n|rel|public.session_pkey",
+				"n|rel|public.session_token_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "user"],
+			"writes": [
+				"s|tbl|public.user",
+				"n|tbl|public.user",
+				"e|tbl|public.user",
+				"n|rel|public.user",
+				"n|type|public.user",
+				"n|rel|public.user_pkey",
+				"n|rel|public.user_email_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "verification"],
+			"writes": [
+				"s|tbl|public.verification",
+				"n|tbl|public.verification",
+				"e|tbl|public.verification",
+				"n|rel|public.verification",
+				"n|type|public.verification",
+				"n|rel|public.verification_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "subscription"],
+			"writes": [
+				"s|tbl|public.subscription",
+				"n|tbl|public.subscription",
+				"e|tbl|public.subscription",
+				"n|rel|public.subscription",
+				"n|type|public.subscription",
+				"n|rel|public.subscription_pkey",
+				"n|rel|public.subscription_whop_membership_id_key"
+			],
+			"reads": ["n|sch|public", "n|enum|public.subscription_status"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "webhook_event"],
+			"writes": [
+				"s|tbl|public.webhook_event",
+				"n|tbl|public.webhook_event",
+				"e|tbl|public.webhook_event",
+				"n|rel|public.webhook_event",
+				"n|type|public.webhook_event",
+				"n|rel|public.webhook_event_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "journal_entry"],
+			"writes": [
+				"s|tbl|public.journal_entry",
+				"n|tbl|public.journal_entry",
+				"e|tbl|public.journal_entry",
+				"n|rel|public.journal_entry",
+				"n|type|public.journal_entry",
+				"n|rel|public.journal_entry_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "psych_checkin"],
+			"writes": [
+				"s|tbl|public.psych_checkin",
+				"n|tbl|public.psych_checkin",
+				"e|tbl|public.psych_checkin",
+				"n|rel|public.psych_checkin",
+				"n|type|public.psych_checkin",
+				"n|rel|public.psych_checkin_pkey"
+			],
+			"reads": ["n|sch|public", "n|enum|public.checkin_phase"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "notification"],
+			"writes": [
+				"s|tbl|public.notification",
+				"n|tbl|public.notification",
+				"e|tbl|public.notification",
+				"n|rel|public.notification",
+				"n|type|public.notification",
+				"n|rel|public.notification_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "notification_preference"],
+			"writes": [
+				"s|tbl|public.notification_preference",
+				"n|tbl|public.notification_preference",
+				"e|tbl|public.notification_preference",
+				"n|rel|public.notification_preference",
+				"n|type|public.notification_preference",
+				"n|rel|public.notification_preference_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "setup"],
+			"writes": [
+				"s|tbl|public.setup",
+				"n|tbl|public.setup",
+				"e|tbl|public.setup",
+				"n|rel|public.setup",
+				"n|type|public.setup",
+				"n|rel|public.setup_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "tag"],
+			"writes": [
+				"s|tbl|public.tag",
+				"n|tbl|public.tag",
+				"e|tbl|public.tag",
+				"n|rel|public.tag",
+				"n|type|public.tag",
+				"n|rel|public.tag_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "trade"],
+			"writes": [
+				"s|tbl|public.trade",
+				"n|tbl|public.trade",
+				"e|tbl|public.trade",
+				"n|rel|public.trade",
+				"n|type|public.trade",
+				"n|rel|public.trade_pkey"
+			],
+			"reads": [
+				"n|sch|public",
+				"n|enum|public.asset_class",
+				"n|enum|public.trade_side",
+				"n|enum|public.trade_status"
+			]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "trade_attachment"],
+			"writes": [
+				"s|tbl|public.trade_attachment",
+				"n|tbl|public.trade_attachment",
+				"e|tbl|public.trade_attachment",
+				"n|rel|public.trade_attachment",
+				"n|type|public.trade_attachment",
+				"n|rel|public.trade_attachment_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "trade_tag"],
+			"writes": [
+				"s|tbl|public.trade_tag",
+				"n|tbl|public.trade_tag",
+				"e|tbl|public.trade_tag",
+				"n|rel|public.trade_tag",
+				"n|type|public.trade_tag",
+				"n|rel|public.trade_tag_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "trading_account"],
+			"writes": [
+				"s|tbl|public.trading_account",
+				"n|tbl|public.trading_account",
+				"e|tbl|public.trading_account",
+				"n|rel|public.trading_account",
+				"n|type|public.trading_account",
+				"n|rel|public.trading_account_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"ai_conversation",
+				"ai_conversation_user_idx"
+			],
+			"writes": [
+				"s|idx|public.ai_conversation_user_idx",
+				"n|idx|public.ai_conversation_user_idx",
+				"e|idx|public.ai_conversation_user_idx",
+				"n|rel|public.ai_conversation_user_idx"
+			],
+			"reads": [
+				"n|tbl|public.ai_conversation",
+				"n|sch|public",
+				"n|col|public.ai_conversation.user_id",
+				"n|col|public.ai_conversation.last_message_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"ai_insight",
+				"ai_insight_user_kind_idx"
+			],
+			"writes": [
+				"s|idx|public.ai_insight_user_kind_idx",
+				"n|idx|public.ai_insight_user_kind_idx",
+				"e|idx|public.ai_insight_user_kind_idx",
+				"n|rel|public.ai_insight_user_kind_idx"
+			],
+			"reads": [
+				"n|tbl|public.ai_insight",
+				"n|sch|public",
+				"n|col|public.ai_insight.user_id",
+				"n|col|public.ai_insight.kind",
+				"n|col|public.ai_insight.created_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"ai_message",
+				"ai_message_conversation_idx"
+			],
+			"writes": [
+				"s|idx|public.ai_message_conversation_idx",
+				"n|idx|public.ai_message_conversation_idx",
+				"e|idx|public.ai_message_conversation_idx",
+				"n|rel|public.ai_message_conversation_idx"
+			],
+			"reads": [
+				"n|tbl|public.ai_message",
+				"n|sch|public",
+				"n|col|public.ai_message.conversation_id",
+				"n|col|public.ai_message.created_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "account", "account_userId_idx"],
+			"writes": [
+				"s|idx|public.account_userId_idx",
+				"n|idx|public.account_userId_idx",
+				"e|idx|public.account_userId_idx",
+				"n|rel|public.account_userId_idx"
+			],
+			"reads": [
+				"n|tbl|public.account",
+				"n|sch|public",
+				"n|col|public.account.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "session", "session_userId_idx"],
+			"writes": [
+				"s|idx|public.session_userId_idx",
+				"n|idx|public.session_userId_idx",
+				"e|idx|public.session_userId_idx",
+				"n|rel|public.session_userId_idx"
+			],
+			"reads": [
+				"n|tbl|public.session",
+				"n|sch|public",
+				"n|col|public.session.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"verification",
+				"verification_identifier_idx"
+			],
+			"writes": [
+				"s|idx|public.verification_identifier_idx",
+				"n|idx|public.verification_identifier_idx",
+				"e|idx|public.verification_identifier_idx",
+				"n|rel|public.verification_identifier_idx"
+			],
+			"reads": [
+				"n|tbl|public.verification",
+				"n|sch|public",
+				"n|col|public.verification.identifier"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"subscription",
+				"subscription_user_idx"
+			],
+			"writes": [
+				"s|idx|public.subscription_user_idx",
+				"n|idx|public.subscription_user_idx",
+				"e|idx|public.subscription_user_idx",
+				"n|rel|public.subscription_user_idx"
+			],
+			"reads": [
+				"n|tbl|public.subscription",
+				"n|sch|public",
+				"n|col|public.subscription.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"webhook_event",
+				"webhook_event_type_idx"
+			],
+			"writes": [
+				"s|idx|public.webhook_event_type_idx",
+				"n|idx|public.webhook_event_type_idx",
+				"e|idx|public.webhook_event_type_idx",
+				"n|rel|public.webhook_event_type_idx"
+			],
+			"reads": [
+				"n|tbl|public.webhook_event",
+				"n|sch|public",
+				"n|col|public.webhook_event.type"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"journal_entry",
+				"journal_entry_user_day_uq"
+			],
+			"writes": [
+				"s|idx|public.journal_entry_user_day_uq",
+				"n|idx|public.journal_entry_user_day_uq",
+				"e|idx|public.journal_entry_user_day_uq",
+				"n|rel|public.journal_entry_user_day_uq"
+			],
+			"reads": [
+				"n|tbl|public.journal_entry",
+				"n|sch|public",
+				"n|col|public.journal_entry.user_id",
+				"n|col|public.journal_entry.day"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"psych_checkin",
+				"psych_checkin_user_created_idx"
+			],
+			"writes": [
+				"s|idx|public.psych_checkin_user_created_idx",
+				"n|idx|public.psych_checkin_user_created_idx",
+				"e|idx|public.psych_checkin_user_created_idx",
+				"n|rel|public.psych_checkin_user_created_idx"
+			],
+			"reads": [
+				"n|tbl|public.psych_checkin",
+				"n|sch|public",
+				"n|col|public.psych_checkin.user_id",
+				"n|col|public.psych_checkin.created_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"psych_checkin",
+				"psych_checkin_trade_idx"
+			],
+			"writes": [
+				"s|idx|public.psych_checkin_trade_idx",
+				"n|idx|public.psych_checkin_trade_idx",
+				"e|idx|public.psych_checkin_trade_idx",
+				"n|rel|public.psych_checkin_trade_idx"
+			],
+			"reads": [
+				"n|tbl|public.psych_checkin",
+				"n|sch|public",
+				"n|col|public.psych_checkin.trade_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"notification",
+				"notification_user_created_idx"
+			],
+			"writes": [
+				"s|idx|public.notification_user_created_idx",
+				"n|idx|public.notification_user_created_idx",
+				"e|idx|public.notification_user_created_idx",
+				"n|rel|public.notification_user_created_idx"
+			],
+			"reads": [
+				"n|tbl|public.notification",
+				"n|sch|public",
+				"n|col|public.notification.user_id",
+				"n|col|public.notification.created_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "setup", "setup_user_idx"],
+			"writes": [
+				"s|idx|public.setup_user_idx",
+				"n|idx|public.setup_user_idx",
+				"e|idx|public.setup_user_idx",
+				"n|rel|public.setup_user_idx"
+			],
+			"reads": [
+				"n|tbl|public.setup",
+				"n|sch|public",
+				"n|col|public.setup.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "tag", "tag_user_name_uq"],
+			"writes": [
+				"s|idx|public.tag_user_name_uq",
+				"n|idx|public.tag_user_name_uq",
+				"e|idx|public.tag_user_name_uq",
+				"n|rel|public.tag_user_name_uq"
+			],
+			"reads": [
+				"n|tbl|public.tag",
+				"n|sch|public",
+				"n|col|public.tag.user_id",
+				"n|col|public.tag.name"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "trade", "trade_user_opened_idx"],
+			"writes": [
+				"s|idx|public.trade_user_opened_idx",
+				"n|idx|public.trade_user_opened_idx",
+				"e|idx|public.trade_user_opened_idx",
+				"n|rel|public.trade_user_opened_idx"
+			],
+			"reads": [
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|col|public.trade.user_id",
+				"n|col|public.trade.opened_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "trade", "trade_account_idx"],
+			"writes": [
+				"s|idx|public.trade_account_idx",
+				"n|idx|public.trade_account_idx",
+				"e|idx|public.trade_account_idx",
+				"n|rel|public.trade_account_idx"
+			],
+			"reads": [
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|col|public.trade.account_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "trade", "trade_setup_idx"],
+			"writes": [
+				"s|idx|public.trade_setup_idx",
+				"n|idx|public.trade_setup_idx",
+				"e|idx|public.trade_setup_idx",
+				"n|rel|public.trade_setup_idx"
+			],
+			"reads": [
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|col|public.trade.setup_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"trade_attachment",
+				"trade_attachment_trade_idx"
+			],
+			"writes": [
+				"s|idx|public.trade_attachment_trade_idx",
+				"n|idx|public.trade_attachment_trade_idx",
+				"e|idx|public.trade_attachment_trade_idx",
+				"n|rel|public.trade_attachment_trade_idx"
+			],
+			"reads": [
+				"n|tbl|public.trade_attachment",
+				"n|sch|public",
+				"n|col|public.trade_attachment.trade_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"trading_account",
+				"trading_account_user_idx"
+			],
+			"writes": [
+				"s|idx|public.trading_account_user_idx",
+				"n|idx|public.trading_account_user_idx",
+				"e|idx|public.trading_account_user_idx",
+				"n|rel|public.trading_account_user_idx"
+			],
+			"reads": [
+				"n|tbl|public.trading_account",
+				"n|sch|public",
+				"n|col|public.trading_account.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "ai_conversation"],
+			"writes": [
+				"s|fk|public.ai_conversation.ai_conversation_user_id_user_id_fkey",
+				"n|fk|public.ai_conversation.ai_conversation_user_id_user_id_fkey",
+				"e|fk|public.ai_conversation.ai_conversation_user_id_user_id_fkey",
+				"n|con|public.ai_conversation.ai_conversation_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.ai_conversation",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.ai_conversation.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "ai_insight"],
+			"writes": [
+				"s|fk|public.ai_insight.ai_insight_user_id_user_id_fkey",
+				"n|fk|public.ai_insight.ai_insight_user_id_user_id_fkey",
+				"e|fk|public.ai_insight.ai_insight_user_id_user_id_fkey",
+				"n|con|public.ai_insight.ai_insight_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.ai_insight",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.ai_insight.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "ai_message"],
+			"writes": [
+				"s|fk|public.ai_message.ai_message_conversation_id_ai_conversation_id_fkey",
+				"n|fk|public.ai_message.ai_message_conversation_id_ai_conversation_id_fkey",
+				"e|fk|public.ai_message.ai_message_conversation_id_ai_conversation_id_fkey",
+				"n|con|public.ai_message.ai_message_conversation_id_ai_conversation_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.ai_message",
+				"n|sch|public",
+				"n|tbl|public.ai_conversation",
+				"n|sch|public",
+				"n|col|public.ai_message.conversation_id",
+				"n|col|public.ai_conversation.id",
+				"e|uniqueness|public.ai_conversation.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "account"],
+			"writes": [
+				"s|fk|public.account.account_user_id_user_id_fkey",
+				"n|fk|public.account.account_user_id_user_id_fkey",
+				"e|fk|public.account.account_user_id_user_id_fkey",
+				"n|con|public.account.account_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.account",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.account.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "session"],
+			"writes": [
+				"s|fk|public.session.session_user_id_user_id_fkey",
+				"n|fk|public.session.session_user_id_user_id_fkey",
+				"e|fk|public.session.session_user_id_user_id_fkey",
+				"n|con|public.session.session_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.session",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.session.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "subscription"],
+			"writes": [
+				"s|fk|public.subscription.subscription_user_id_user_id_fkey",
+				"n|fk|public.subscription.subscription_user_id_user_id_fkey",
+				"e|fk|public.subscription.subscription_user_id_user_id_fkey",
+				"n|con|public.subscription.subscription_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.subscription",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.subscription.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "journal_entry"],
+			"writes": [
+				"s|fk|public.journal_entry.journal_entry_user_id_user_id_fkey",
+				"n|fk|public.journal_entry.journal_entry_user_id_user_id_fkey",
+				"e|fk|public.journal_entry.journal_entry_user_id_user_id_fkey",
+				"n|con|public.journal_entry.journal_entry_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.journal_entry",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.journal_entry.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "psych_checkin"],
+			"writes": [
+				"s|fk|public.psych_checkin.psych_checkin_user_id_user_id_fkey",
+				"n|fk|public.psych_checkin.psych_checkin_user_id_user_id_fkey",
+				"e|fk|public.psych_checkin.psych_checkin_user_id_user_id_fkey",
+				"n|con|public.psych_checkin.psych_checkin_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.psych_checkin",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.psych_checkin.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "psych_checkin"],
+			"writes": [
+				"s|fk|public.psych_checkin.psych_checkin_trade_id_trade_id_fkey",
+				"n|fk|public.psych_checkin.psych_checkin_trade_id_trade_id_fkey",
+				"e|fk|public.psych_checkin.psych_checkin_trade_id_trade_id_fkey",
+				"n|con|public.psych_checkin.psych_checkin_trade_id_trade_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.psych_checkin",
+				"n|sch|public",
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|col|public.psych_checkin.trade_id",
+				"n|col|public.trade.id",
+				"e|uniqueness|public.trade.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "notification"],
+			"writes": [
+				"s|fk|public.notification.notification_user_id_user_id_fkey",
+				"n|fk|public.notification.notification_user_id_user_id_fkey",
+				"e|fk|public.notification.notification_user_id_user_id_fkey",
+				"n|con|public.notification.notification_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.notification",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.notification.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "notification_preference"],
+			"writes": [
+				"s|fk|public.notification_preference.notification_preference_user_id_user_id_fkey",
+				"n|fk|public.notification_preference.notification_preference_user_id_user_id_fkey",
+				"e|fk|public.notification_preference.notification_preference_user_id_user_id_fkey",
+				"n|con|public.notification_preference.notification_preference_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.notification_preference",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.notification_preference.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "setup"],
+			"writes": [
+				"s|fk|public.setup.setup_user_id_user_id_fkey",
+				"n|fk|public.setup.setup_user_id_user_id_fkey",
+				"e|fk|public.setup.setup_user_id_user_id_fkey",
+				"n|con|public.setup.setup_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.setup",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.setup.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "tag"],
+			"writes": [
+				"s|fk|public.tag.tag_user_id_user_id_fkey",
+				"n|fk|public.tag.tag_user_id_user_id_fkey",
+				"e|fk|public.tag.tag_user_id_user_id_fkey",
+				"n|con|public.tag.tag_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.tag",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.tag.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trade"],
+			"writes": [
+				"s|fk|public.trade.trade_user_id_user_id_fkey",
+				"n|fk|public.trade.trade_user_id_user_id_fkey",
+				"e|fk|public.trade.trade_user_id_user_id_fkey",
+				"n|con|public.trade.trade_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.trade.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trade"],
+			"writes": [
+				"s|fk|public.trade.trade_account_id_trading_account_id_fkey",
+				"n|fk|public.trade.trade_account_id_trading_account_id_fkey",
+				"e|fk|public.trade.trade_account_id_trading_account_id_fkey",
+				"n|con|public.trade.trade_account_id_trading_account_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|tbl|public.trading_account",
+				"n|sch|public",
+				"n|col|public.trade.account_id",
+				"n|col|public.trading_account.id",
+				"e|uniqueness|public.trading_account.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trade"],
+			"writes": [
+				"s|fk|public.trade.trade_setup_id_setup_id_fkey",
+				"n|fk|public.trade.trade_setup_id_setup_id_fkey",
+				"e|fk|public.trade.trade_setup_id_setup_id_fkey",
+				"n|con|public.trade.trade_setup_id_setup_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|tbl|public.setup",
+				"n|sch|public",
+				"n|col|public.trade.setup_id",
+				"n|col|public.setup.id",
+				"e|uniqueness|public.setup.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trade_attachment"],
+			"writes": [
+				"s|fk|public.trade_attachment.trade_attachment_trade_id_trade_id_fkey",
+				"n|fk|public.trade_attachment.trade_attachment_trade_id_trade_id_fkey",
+				"e|fk|public.trade_attachment.trade_attachment_trade_id_trade_id_fkey",
+				"n|con|public.trade_attachment.trade_attachment_trade_id_trade_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trade_attachment",
+				"n|sch|public",
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|col|public.trade_attachment.trade_id",
+				"n|col|public.trade.id",
+				"e|uniqueness|public.trade.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trade_tag"],
+			"writes": [
+				"s|fk|public.trade_tag.trade_tag_trade_id_trade_id_fkey",
+				"n|fk|public.trade_tag.trade_tag_trade_id_trade_id_fkey",
+				"e|fk|public.trade_tag.trade_tag_trade_id_trade_id_fkey",
+				"n|con|public.trade_tag.trade_tag_trade_id_trade_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trade_tag",
+				"n|sch|public",
+				"n|tbl|public.trade",
+				"n|sch|public",
+				"n|col|public.trade_tag.trade_id",
+				"n|col|public.trade.id",
+				"e|uniqueness|public.trade.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trade_tag"],
+			"writes": [
+				"s|fk|public.trade_tag.trade_tag_tag_id_tag_id_fkey",
+				"n|fk|public.trade_tag.trade_tag_tag_id_tag_id_fkey",
+				"e|fk|public.trade_tag.trade_tag_tag_id_tag_id_fkey",
+				"n|con|public.trade_tag.trade_tag_tag_id_tag_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trade_tag",
+				"n|sch|public",
+				"n|tbl|public.tag",
+				"n|sch|public",
+				"n|col|public.trade_tag.tag_id",
+				"n|col|public.tag.id",
+				"e|uniqueness|public.tag.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "trading_account"],
+			"writes": [
+				"s|fk|public.trading_account.trading_account_user_id_user_id_fkey",
+				"n|fk|public.trading_account.trading_account_user_id_user_id_fkey",
+				"e|fk|public.trading_account.trading_account_user_id_user_id_fkey",
+				"n|con|public.trading_account.trading_account_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.trading_account",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.trading_account.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		}
+	],
+	"ddl": [
+		{
+			"schema": "public",
+			"name": "ai_conversation",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "ai_insight",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "ai_message",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "account",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "session",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "user",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "verification",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "subscription",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "webhook_event",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "journal_entry",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "psych_checkin",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "notification",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "notification_preference",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "setup",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "tag",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "trade",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "trade_attachment",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "trade_tag",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "trading_account",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "ai_insight_kind",
+			"values": ["weekly_review", "psych_profile", "pattern_alert"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "ai_message_role",
+			"values": ["user", "assistant", "tool"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "subscription_status",
+			"values": [
+				"trialing",
+				"active",
+				"past_due",
+				"completed",
+				"canceled",
+				"expired",
+				"unresolved",
+				"drafted",
+				"canceling"
+			],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "checkin_phase",
+			"values": ["pre_trade", "during_trade", "post_trade"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "asset_class",
+			"values": [
+				"forex",
+				"futures",
+				"stocks",
+				"crypto",
+				"options",
+				"indices",
+				"commodities"
+			],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "trade_side",
+			"values": ["long", "short"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"name": "trade_status",
+			"values": ["open", "closed", "canceled"],
+			"entityType": "enums"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "openai_session_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "title",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "last_message_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "kind",
+			"type": "ai_insight_kind",
+			"typeSchema": "public",
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "period_start",
+			"type": "date",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "period_end",
+			"type": "date",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "summary",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "data",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'{}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "model",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "conversation_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "role",
+			"type": "ai_message_role",
+			"typeSchema": "public",
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "content",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "account_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "provider_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "access_token",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "refresh_token",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "id_token",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "access_token_expires_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "refresh_token_expires_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "scope",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "password",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "created_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "updated_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "expires_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "token",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "created_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "updated_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "ip_address",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "user_agent",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "email",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "email_verified",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "image",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "created_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "updated_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "identifier",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "value",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "expires_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "created_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "updated_at",
+			"type": "timestamp",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "whop_membership_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "whop_user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "whop_variant_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "status",
+			"type": "subscription_status",
+			"typeSchema": "public",
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "current_period_end",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "cancel_at_period_end",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "provider",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "payload",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "received_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "processed_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "error",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "day",
+			"type": "date",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "premarket_plan",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "review",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "mood",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "energy",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "sleep_hours",
+			"type": "numeric(4,1)",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "trade_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "phase",
+			"type": "checkin_phase",
+			"typeSchema": "public",
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "emotions",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 1,
+			"default": "'{}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "intensity",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "confidence",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "followed_plan",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "note",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "title",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "body",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "link",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "data",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'{}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "read_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification_preference",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification_preference",
+			"name": "type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification_preference",
+			"name": "in_app",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "true",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "notification_preference",
+			"name": "email",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "true",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "description",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "rules",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'[]'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "color",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "account_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "setup_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "symbol",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "asset_class",
+			"type": "asset_class",
+			"typeSchema": "public",
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "side",
+			"type": "trade_side",
+			"typeSchema": "public",
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "status",
+			"type": "trade_status",
+			"typeSchema": "public",
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'open'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "opened_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "closed_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "quantity",
+			"type": "numeric(20,8)",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "entry_price",
+			"type": "numeric(20,8)",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "exit_price",
+			"type": "numeric(20,8)",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "stop_loss",
+			"type": "numeric(20,8)",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "take_profit",
+			"type": "numeric(20,8)",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "fees",
+			"type": "numeric(20,2)",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'0'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "pnl",
+			"type": "numeric(20,2)",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "r_multiple",
+			"type": "numeric(10,2)",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "rating",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "rules_followed",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'[]'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "notes",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "trade_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "storage_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "content_type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_tag",
+			"name": "trade_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trade_tag",
+			"name": "tag_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "broker",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "currency",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'USD'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "initial_balance",
+			"type": "numeric(20,2)",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'0'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "archived_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "updated_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "ai_conversation_user_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "last_message_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "ai_insight_user_kind_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "kind",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "ai_message_conversation_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "conversation_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "account_userId_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "session_userId_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "verification_identifier_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "identifier",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "subscription_user_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "webhook_event_type_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "type",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "journal_entry_user_day_uq",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "day",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "psych_checkin_user_created_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "psych_checkin_trade_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "trade_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "notification_user_created_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "setup_user_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "tag_user_name_uq",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "name",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_user_opened_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "opened_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_account_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "account_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_setup_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "setup_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "trade_attachment_trade_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "trade_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "trading_account_user_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "ai_conversation_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "ai_insight_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "ai_message_conversation_id_ai_conversation_id_fkey",
+			"nameExplicit": false,
+			"columns": ["conversation_id"],
+			"schemaTo": "public",
+			"tableTo": "ai_conversation",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "account_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "session_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "subscription_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "journal_entry_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "psych_checkin_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "psych_checkin_trade_id_trade_id_fkey",
+			"nameExplicit": false,
+			"columns": ["trade_id"],
+			"schemaTo": "public",
+			"tableTo": "trade",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "SET NULL",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "notification_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "notification_preference",
+			"name": "notification_preference_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "setup_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "tag_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_account_id_trading_account_id_fkey",
+			"nameExplicit": false,
+			"columns": ["account_id"],
+			"schemaTo": "public",
+			"tableTo": "trading_account",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_setup_id_setup_id_fkey",
+			"nameExplicit": false,
+			"columns": ["setup_id"],
+			"schemaTo": "public",
+			"tableTo": "setup",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "SET NULL",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "trade_attachment_trade_id_trade_id_fkey",
+			"nameExplicit": false,
+			"columns": ["trade_id"],
+			"schemaTo": "public",
+			"tableTo": "trade",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trade_tag",
+			"name": "trade_tag_trade_id_trade_id_fkey",
+			"nameExplicit": false,
+			"columns": ["trade_id"],
+			"schemaTo": "public",
+			"tableTo": "trade",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trade_tag",
+			"name": "trade_tag_tag_id_tag_id_fkey",
+			"nameExplicit": false,
+			"columns": ["tag_id"],
+			"schemaTo": "public",
+			"tableTo": "tag",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "trading_account_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "notification_preference",
+			"name": "notification_preference_pkey",
+			"columns": ["user_id", "type"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "trade_tag",
+			"name": "trade_tag_pkey",
+			"columns": ["trade_id", "tag_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "ai_conversation_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "ai_insight",
+			"name": "ai_insight_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "ai_message",
+			"name": "ai_message_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "account",
+			"name": "account_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "session_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "user_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "verification",
+			"name": "verification_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "subscription_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "webhook_event",
+			"name": "webhook_event_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "journal_entry",
+			"name": "journal_entry_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "psych_checkin",
+			"name": "psych_checkin_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "notification",
+			"name": "notification_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "setup",
+			"name": "setup_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "tag",
+			"name": "tag_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "trade",
+			"name": "trade_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "trade_attachment",
+			"name": "trade_attachment_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "trading_account",
+			"name": "trading_account_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "ai_conversation",
+			"name": "ai_conversation_openai_session_id_key",
+			"nameExplicit": false,
+			"columns": ["openai_session_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "session",
+			"name": "session_token_key",
+			"nameExplicit": false,
+			"columns": ["token"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "user_email_key",
+			"nameExplicit": false,
+			"columns": ["email"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "subscription",
+			"name": "subscription_whop_membership_id_key",
+			"nameExplicit": false,
+			"columns": ["whop_membership_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		}
+	]
+}

@@ -1,0 +1,19 @@
+{
+	"name": "@journal-trading/jobs",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"pg-boss": "12.40.0"
+	},
+	"devDependencies": {
+		"@journal-trading/config": "workspace:*",
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

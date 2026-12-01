@@ -1,0 +1,25 @@
+{
+	"name": "@journal-trading/notifications",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@journal-trading/db": "workspace:*",
+		"@journal-trading/jobs": "workspace:*",
+		"drizzle-orm": "catalog:",
+		"nodemailer": "10.6.2",
+		"pg": "^8.23.1"
+	},
+	"devDependencies": {
+		"@journal-trading/config": "workspace:*",
+		"@types/bun": "catalog:",
+		"@types/nodemailer": "8.0.2",
+		"@types/pg": "^8.23.1",
+		"typescript": "catalog:"
+	}
+}

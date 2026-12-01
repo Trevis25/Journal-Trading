@@ -1,0 +1,28 @@
+{
+	"name": "@journal-trading/api",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check-types": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@journal-trading/ai": "workspace:*",
+		"@journal-trading/auth": "workspace:*",
+		"@journal-trading/db": "workspace:*",
+		"@journal-trading/jobs": "workspace:*",
+		"@journal-trading/payments": "workspace:*",
+		"@trpc/client": "catalog:",
+		"@trpc/server": "catalog:",
+		"@whop/sdk": "2.8.1",
+		"drizzle-orm": "catalog:",
+		"openai": "7.66.0",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@journal-trading/config": "workspace:*",
+		"typescript": "catalog:"
+	}
+}
