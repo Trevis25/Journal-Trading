@@ -77,7 +77,7 @@ Prérequis : Bun ≥ 1.4, Node ≥ 22.22 (outillage), Docker (OrbStack ou Docker
 
 ```bash
 bun install
-bun run infra:up        # Postgres (5432) + Mailpit (SMTP 1025, interface http://localhost:8025)
+bun run infra:up        # Postgres (5432) + Mailpit (http://localhost:8025) + Adminer (http://localhost:8080)
 bun run db:migrate      # crée les tables
 bun run db:seed         # crée les offres du paywall (prix provisoires)
 bun run dev             # web + server + worker
@@ -86,7 +86,10 @@ bun run dev             # web + server + worker
 - Front : http://localhost:3001
 - API : http://localhost:3000
 - E-mails capturés : http://localhost:8025
-- Explorateur de base : `bun run db:studio`
+- Explorateur de base : Adminer sur http://localhost:8080 (système PostgreSQL, serveur `postgres`,
+  utilisateur `postgres`, base `journal-trading`, mot de passe = `POSTGRES_PASSWORD` du
+  `docker-compose.yml`). Adminer est en profil `dev` : il ne démarre jamais en production.
+  `bun run db:studio` (Drizzle Studio) marche aussi, mais Chrome bloque parfois son accès à localhost.
 
 ### Variables d'environnement
 
@@ -154,7 +157,7 @@ Prêt dans le code, mais absent du site tant que le produit ne finance pas son c
 | Commande                                                | Effet                                                                             |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `bun run dev` / `dev:web` / `dev:server` / `dev:worker` | Développement                                                                     |
-| `bun run infra:up` / `infra:down`                       | Services locaux (Postgres, Mailpit)                                               |
+| `bun run infra:up` / `infra:down`                       | Services locaux (Postgres, Mailpit, Adminer)                                      |
 | `bun run db:generate` / `db:migrate` / `db:studio`      | Base de données                                                                   |
 | `bun run check-types`                                   | Vérification TypeScript de tout le monorepo                                       |
 | `bun run check`                                         | Biome (lint + format, avec corrections)                                           |
