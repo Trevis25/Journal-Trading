@@ -8,6 +8,7 @@ import {
 	HeartPulse,
 	LineChart,
 	Plus,
+	Upload,
 	Wallet,
 } from "lucide-react";
 import type { Route } from "next";
@@ -31,7 +32,14 @@ import { useTRPC } from "@/utils/trpc";
 
 import { scoreTone } from "../checkin";
 import { ScopeFilters, useScopeAndPeriod } from "../scope-filters";
-import { buttonPrimary, card, EmptyState, PageHeader, SideBadge } from "../ui";
+import {
+	buttonPrimary,
+	buttonSecondary,
+	card,
+	EmptyState,
+	PageHeader,
+	SideBadge,
+} from "../ui";
 import { EquityChart } from "./equity-chart";
 import { PnlCalendar } from "./pnl-calendar";
 
@@ -465,8 +473,8 @@ function GettingStarted({ hasAccount }: { hasAccount: boolean }) {
 		},
 		{
 			done: false,
-			title: "Saisis ton premier trade",
-			text: "Symbole, sens, date et résultat\u00a0: 20 secondes.",
+			title: "Saisis ou importe tes trades",
+			text: "20 secondes par trade, ou ton relevé MetaTrader, cTrader ou CSV d'un coup.",
 			href: "/trades/nouveau" as Route,
 			cta: "Ajouter un trade",
 			icon: Plus,
@@ -509,10 +517,18 @@ function GettingStarted({ hasAccount }: { hasAccount: boolean }) {
 							<p className="text-muted-foreground text-sm">{st.text}</p>
 						</div>
 						{i === current && (
-							<Link href={st.href} className={buttonPrimary}>
-								<st.icon className="size-4" />
-								{st.cta}
-							</Link>
+							<div className="flex flex-wrap gap-2">
+								<Link href={st.href} className={buttonPrimary}>
+									<st.icon className="size-4" />
+									{st.cta}
+								</Link>
+								{i === 1 && (
+									<Link href="/import" className={buttonSecondary}>
+										<Upload className="size-4" />
+										Importer un fichier
+									</Link>
+								)}
+							</div>
 						)}
 					</div>
 				))}

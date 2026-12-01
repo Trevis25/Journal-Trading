@@ -12,6 +12,7 @@ import {
 	ListChecks,
 	NotebookPen,
 	Plus,
+	Upload,
 	X,
 } from "lucide-react";
 import type { Route } from "next";
@@ -222,10 +223,16 @@ export function TradeList() {
 						: "Tout ton historique, filtrable."
 				}
 				actions={
-					<Link href="/trades/nouveau" className={buttonPrimary}>
-						<Plus className="size-4" />
-						Nouveau trade
-					</Link>
+					<>
+						<Link href="/import" className={buttonSecondary}>
+							<Upload className="size-4" />
+							Importer
+						</Link>
+						<Link href="/trades/nouveau" className={buttonPrimary}>
+							<Plus className="size-4" />
+							Nouveau trade
+						</Link>
+					</>
 				}
 			/>
 
@@ -371,10 +378,16 @@ export function TradeList() {
 								Effacer les filtres
 							</button>
 						) : (
-							<Link href="/trades/nouveau" className={buttonPrimary}>
-								<Plus className="size-4" />
-								Ajouter un trade
-							</Link>
+							<div className="flex flex-wrap justify-center gap-2">
+								<Link href="/trades/nouveau" className={buttonPrimary}>
+									<Plus className="size-4" />
+									Ajouter un trade
+								</Link>
+								<Link href="/import" className={buttonSecondary}>
+									<Upload className="size-4" />
+									Importer un fichier
+								</Link>
+							</div>
 						)
 					}
 				/>

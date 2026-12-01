@@ -8,8 +8,10 @@ import {
 	Pencil,
 	Plus,
 	Trash2,
+	Upload,
 	Wallet,
 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -229,6 +231,15 @@ function AccountCard({
 				>
 					Voir les trades
 				</Link>
+				{!a.archived && (
+					<Link
+						href={`/import?compte=${a.id}` as Route}
+						className={buttonGhost}
+					>
+						<Upload className="size-4" />
+						<span className="hidden sm:inline">Importer</span>
+					</Link>
+				)}
 				<div className="ml-auto flex gap-1">
 					<button
 						type="button"

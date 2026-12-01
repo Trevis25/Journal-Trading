@@ -155,7 +155,7 @@ function toRow(input: TradeInput) {
 }
 
 /** Vérifie que le compte appartient bien à l'utilisateur. */
-async function assertOwnAccount(
+export async function assertOwnAccount(
 	ctx: Context & { session: NonNullable<Context["session"]> },
 	accountId: string,
 ) {
@@ -364,6 +364,8 @@ export const tradesRouter = router({
 			pnl,
 			rMultiple: num(t.rMultiple),
 			notes: t.notes,
+			/** manual, file ou api. */
+			source: t.source,
 			emotionBefore: t.emotionBefore,
 			emotionAfter: t.emotionAfter,
 			emotionIntensity: t.emotionIntensity,

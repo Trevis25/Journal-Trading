@@ -494,7 +494,11 @@ function TradeFormInner({
 				title={title}
 				description={
 					trade
-						? undefined
+						? trade.source === "file"
+							? trade.emotionBefore === null
+								? "Importé depuis un fichier. Remplis le check-in émotionnel pour obtenir son score."
+								: "Importé depuis un fichier."
+							: undefined
 						: "Seuls le compte, le symbole, le sens, la date et le résultat sont obligatoires."
 				}
 			/>

@@ -61,3 +61,57 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Échappe %, _ et \ pour une recherche ILIKE sur un texte saisi par l'utilisateur. */
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+const CURRENCY_CODES = new Set([
+	"USD",
+	"EUR",
+	"GBP",
+	"JPY",
+	"CHF",
+	"CAD",
+	"AUD",
+	"NZD",
+	"SEK",
+	"NOK",
+	"DKK",
+	"PLN",
+	"HUF",
+	"CZK",
+	"TRY",
+	"ZAR",
+	"MXN",
+	"SGD",
+	"HKD",
+	"CNH",
+]);
+
+/**
+ * Marché probable d'un symbole importé (« NAS100 » → indices, « EURUSD.r » → forex).
+ * Null si on ne sait pas : le trader pourra le préciser.
+ */
+export function guessAssetClass(
+	symbol: string,
+): "forex" | "indices" | "crypto" | "commodities" | null {
+	const s = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+	if (/^(BTC|ETH|XRP|SOL|LTC|ADA|DOGE|BNB|DOT|AVAX|LINK)/.test(s))
+		return "crypto";
+	if (
+		/^(XAU|XAG|XPT|XPD|XTI|XBR|GOLD|SILVER|USOIL|UKOIL|WTI|BRENT|NGAS|OIL)/.test(
+			s,
+		)
+	)
+		return "commodities";
+	if (
+		/^(NAS|NDX|US30|US100|US500|US2000|SPX|SP500|DJ|DOW|GER|DE30|DE40|DAX|UK100|FTSE|FRA40|CAC|EU50|STOXX|JP225|NIKKEI|JPN|HK50|AUS200|ESP35|IT40)/.test(
+			s,
+		)
+	)
+		return "indices";
+	if (
+		s.length >= 6 &&
+		CURRENCY_CODES.has(s.slice(0, 3)) &&
+		CURRENCY_CODES.has(s.slice(3, 6))
+	)
+		return "forex";
+	return null;
+}

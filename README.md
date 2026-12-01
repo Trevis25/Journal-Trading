@@ -50,16 +50,16 @@ legacy/           Ancien site statique
 
 ## Base de données
 
-| Domaine                | Tables                                                                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                                                           |
-| Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)                                                  |
-| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                                                         |
-| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                                                        |
-| Trading                | `trading_account` (perso, challenge, financé, démo), `setup`, `trade` (avec check-in et score), `trade_attachment`, `tag`, `trade_tag` |
-| Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (check-ins hors trade, pas encore utilisé)                                          |
-| IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)                                                  |
-| Notifications          | `notification`, `notification_preference`                                                                                              |
+| Domaine                | Tables                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auth (Better-Auth)     | `user`, `session`, `account`, `verification`                                                                                                                       |
+| Abonnement             | `subscription` (copie des memberships Whop), `webhook_event` (journal + anti-doublon)                                                                              |
+| Offres du paywall      | `offer` (Essentiel, Pro…), `offer_price` (mensuel / annuel, plan Whop associé)                                                                                     |
+| Onboarding             | `trader_profile` (réponses aux 4 questions d'après-inscription)                                                                                                    |
+| Trading                | `trading_account` (perso, challenge, financé, démo), `setup`, `trade` (avec check-in, score et provenance), `trade_import`, `trade_attachment`, `tag`, `trade_tag` |
+| Journal et psychologie | `journal_entry` (journal du jour), `psych_checkin` (check-ins hors trade, pas encore utilisé)                                                                      |
+| IA                     | `ai_conversation` (↔ session OpenAI), `ai_message`, `ai_insight` (bilans, profil psy)                                                                              |
+| Notifications          | `notification`, `notification_preference`                                                                                                                          |
 
 Workflow des migrations :
 
@@ -175,6 +175,28 @@ la ligne `trade` (`emotion_before`, `emotion_intensity`, `followed_plan`…).
 - Le R visé vient du take profit. Les règles du setup (10 points de discipline) arriveront avec les setups.
 - Le score est recalculé et enregistré à chaque modification du trade (`score`, `score_discipline`…).
 - Les émotions « à risque » (FOMO, revanche, euphorie, peur, ennui) alimentent le coût des émotions.
+
+### Import de fichier (phase 3)
+
+Page `/import` : le trader choisit un compte et dépose son relevé. Le fichier est lu **dans le
+navigateur** (`apps/web/src/lib/import.ts`), puis seuls les trades normalisés sont envoyés à
+`imports.commit`.
+
+| Source           | Fichier                                | Remarques                                                                                        |
+| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| MetaTrader 5     | Rapport HTML (vue « Positions »)       | Souvent en UTF-16 ; heures du serveur ; la vue « Transactions » est refusée avec une explication |
+| MetaTrader 4     | Rapport HTML (« Closed Transactions ») | Dépôts, ordres annulés et lignes de total écartés                                                |
+| cTrader          | Relevé HTML ou CSV                     | Fuseau lu dans l'en-tête (« UTC+1 ») ; frais = brut − net                                        |
+| Prop firm, autre | CSV (séparateur et décimales devinés)  | Si les colonnes ne sont pas reconnues, le trader les associe lui-même                            |
+
+- Les colonnes sont reconnues par leur nom (anglais ou français), « Time » et « Price » en double
+  valent ouverture puis clôture ; les colonnes de dates et de sens sont vérifiées sur leurs valeurs.
+- Le fuseau des heures du fichier est choisi avant l'import (heure serveur MetaTrader GMT+2/+3 par défaut).
+- **Sans doublon** : chaque trade garde son identifiant d'origine (`trade.external_id`, ticket ou
+  empreinte calculée), unique par compte. Réimporter un relevé n'ajoute que les nouveaux trades.
+- Chaque import est tracé (`trade_import`) et peut être annulé, ce qui supprime ses trades.
+- Les trades importés (`source = 'file'`) n'ont pas encore de score : le trader remplit leur check-in.
+- Les fichiers Excel ne sont pas lus : les enregistrer en CSV, ou exporter le rapport en HTML.
 
 ### Paiement (Whop)
 

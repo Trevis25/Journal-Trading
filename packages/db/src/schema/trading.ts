@@ -55,6 +55,9 @@ export const emotionAfter = pgEnum("emotion_after", [
 	"angry",
 ]);
 
+/** Provenance d'un trade : saisi à la main, importé d'un fichier, ou d'une API (plus tard). */
+export const tradeSource = pgEnum("trade_source", ["manual", "file", "api"]);
+
 /** Nature du compte : perso, prop firm (challenge ou financé) ou démo. */
 export const accountKind = pgEnum("account_kind", [
 	"personal",
@@ -103,6 +106,31 @@ export const setup = pgTable(
 	(t) => [index("setup_user_idx").on(t.userId)],
 );
 
+/** Un import de fichier (relevé MetaTrader, cTrader, CSV…), pour l'historique et l'annulation. */
+export const tradeImport = pgTable(
+	"trade_import",
+	{
+		id: id(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		accountId: uuid("account_id")
+			.notNull()
+			.references(() => tradingAccount.id, { onDelete: "cascade" }),
+		fileName: text("file_name").notNull(),
+		/** Format reconnu : mt4, mt5, ctrader, csv… */
+		format: text("format").notNull(),
+		/** Trades envoyés, ajoutés, déjà présents (doublons ignorés). */
+		received: integer("received").notNull(),
+		imported: integer("imported").notNull(),
+		duplicates: integer("duplicates").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(t) => [index("trade_import_user_idx").on(t.userId, t.createdAt)],
+);
+
 export const trade = pgTable(
 	"trade",
 	{
@@ -118,6 +146,12 @@ export const trade = pgTable(
 		}),
 		symbol: text("symbol").notNull(),
 		assetClass: assetClass("asset_class"),
+		source: tradeSource("source").default("manual").notNull(),
+		/** Identifiant d'origine (ticket, n° de position…) : empêche d'importer deux fois le même trade. */
+		externalId: text("external_id"),
+		importId: uuid("import_id").references(() => tradeImport.id, {
+			onDelete: "set null",
+		}),
 		side: tradeSide("side").notNull(),
 		status: tradeStatus("status").default("open").notNull(),
 		openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
@@ -165,6 +199,9 @@ export const trade = pgTable(
 		index("trade_user_opened_idx").on(t.userId, t.openedAt),
 		index("trade_account_idx").on(t.accountId),
 		index("trade_setup_idx").on(t.setupId),
+		index("trade_import_idx").on(t.importId),
+		// Les NULL ne se gênent pas entre eux : seuls les trades importés sont concernés.
+		uniqueIndex("trade_account_external_uq").on(t.accountId, t.externalId),
 	],
 );
 
@@ -215,7 +252,16 @@ export const tradeTag = pgTable(
 );
 
 export const tradingRelations = defineRelationsPart(
-	{ user, tradingAccount, setup, trade, tradeAttachment, tag, tradeTag },
+	{
+		user,
+		tradingAccount,
+		setup,
+		trade,
+		tradeImport,
+		tradeAttachment,
+		tag,
+		tradeTag,
+	},
 	(r) => ({
 		tradingAccount: {
 			user: r.one.user({ from: r.tradingAccount.userId, to: r.user.id }),
