@@ -1,8 +1,12 @@
 # Journal Trading
 
-Journal de trading payant (SaaS) avec un coach IA qui analyse la psychologie du trader
-et répond à ses questions. Squelette généré avec [Better-T-Stack](https://better-t-stack.dev)
-puis complété (paiements, IA, notifications, tâches de fond).
+Journal de trading payant (SaaS) centré sur la psychologie : le trader saisit ses trades,
+voit ses résultats et découvre ce que ses émotions lui coûtent. Squelette généré avec
+[Better-T-Stack](https://better-t-stack.dev) puis complété (paiements, notifications, tâches de fond).
+
+> Règle actuelle : rien qui coûte de l'argent à l'usage. Le coach IA est **reporté** : son code
+> (`packages/ai`, routeur `coach`) est prêt mais n'est utilisé nulle part dans le site, et
+> reste inactif sans `OPENAI_API_KEY`. Les analyses sont calculées sans IA.
 
 > L'ancien prototype (page HTML unique) est conservé dans `legacy/index.html`.
 
@@ -126,7 +130,10 @@ sans abonnement actif, retour au paywall. En développement, le paywall propose 
 3. Le worker traite l'événement. `membership.activated` et `membership.updated` mettent à jour `subscription`, puis l'utilisateur est notifié.
 4. `paidProcedure` bloque les routes payantes sans abonnement actif.
 
-### Coach IA (OpenAI Agents API)
+### Coach IA (OpenAI Agents API) — reporté
+
+Prêt dans le code, mais absent du site tant que le produit ne finance pas son coût
+(il sera vendu avec des crédits inclus dans les abonnements).
 
 - Une conversation correspond à une session de l'Agents API. Chaque message lance un tour sur cette session.
 - L'agent appelle nos outils (`get_recent_trades`, `get_psych_checkins`,

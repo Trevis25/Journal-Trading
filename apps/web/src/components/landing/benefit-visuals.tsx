@@ -41,7 +41,7 @@ export function CostVisual() {
 	);
 }
 
-/** Bénéfice 2 : le coach intervient avant le trade de trop. */
+/** Bénéfice 2 : une alerte avant le trade de trop. */
 export function AlertVisual() {
 	return (
 		<div className={`${card} space-y-3`}>

@@ -42,7 +42,7 @@ export default function ConfidentialitePage() {
 			<section>
 				<h2>3. Finalités</h2>
 				<ul>
-					<li>Fournir le journal de trading et le coach IA.</li>
+					<li>Fournir le journal de trading et ses analyses.</li>
 					<li>Gérer l'abonnement et le support.</li>
 					<li>Envoyer les notifications liées au compte.</li>
 				</ul>
@@ -51,10 +51,6 @@ export default function ConfidentialitePage() {
 			<section>
 				<h2>4. Sous-traitants</h2>
 				<ul>
-					<li>
-						OpenAI (États-Unis) : analyse des données du journal par le coach
-						IA. Ces données peuvent être traitées et conservées aux États-Unis.
-					</li>
 					<li>Whop : paiement et gestion de l'abonnement.</li>
 					<li>
 						Google : connexion avec un compte Google, si l'utilisateur la

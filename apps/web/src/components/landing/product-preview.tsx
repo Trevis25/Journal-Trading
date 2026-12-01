@@ -138,11 +138,11 @@ export function ProductPreview() {
 				</ul>
 			</div>
 
-			{/* Message du coach, posé sur la carte. */}
+			{/* Alerte automatique, posée sur la carte. */}
 			<div className="border-border/70 bg-background shadow-primary/10 relative -mt-4 ml-auto flex max-w-sm items-start gap-3 rounded-2xl border p-4 shadow-xl sm:-mr-6">
 				<LogoMark className="size-7" />
 				<p className="text-sm leading-snug">
-					<span className="font-semibold">Ton coach :</span> après 2 pertes
+					<span className="font-semibold">Alerte :</span> après 2 pertes
 					d'affilée, tu doubles ta taille de position. Fais une pause de 15
 					minutes.
 				</p>

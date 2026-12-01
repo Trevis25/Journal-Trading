@@ -10,6 +10,6 @@ export const site = {
 	),
 	promise: "Arrête de perdre de l'argent à cause de tes émotions.",
 	description:
-		"Ton coach IA analyse chacun de tes trades et te montre précisément quand le FOMO, la peur ou la vengeance vident ton compte.",
+		"Ton journal analyse chacun de tes trades et te montre précisément quand le FOMO, la peur ou la vengeance vident ton compte.",
 	cta: "Voir ce que mes émotions me coûtent",
 } as const;

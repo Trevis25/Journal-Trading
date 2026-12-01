@@ -28,7 +28,7 @@ export const QUESTIONS: Question[] = [
 	{
 		key: "style",
 		title: "Quel est ton style ?",
-		subtitle: "Ton coach adapte son analyse à ton rythme.",
+		subtitle: "Ton analyse s'adapte à ton rythme.",
 		multiple: false,
 		options: [
 			{ value: "scalping", label: "Scalping", hint: "Quelques minutes" },

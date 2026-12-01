@@ -32,8 +32,8 @@ const OFFERS: SeedOffer[] = [
 		features: [
 			"Journal de trading illimité",
 			"Check-ins émotionnels en 10 secondes",
+			"Score de discipline sur 100",
 			"Coût de chaque émotion en euros",
-			"Coach IA : 20 messages par mois",
 		],
 		monthly: 1900,
 		yearly: 19000,
@@ -44,9 +44,9 @@ const OFFERS: SeedOffer[] = [
 		tagline: "Pour corriger tes schémas, semaine après semaine.",
 		features: [
 			"Tout Essentiel",
-			"Coach IA : 200 messages par mois",
-			"Bilan psychologique hebdomadaire",
-			"Alertes avant le trade de trop",
+			"Import de tes trades par fichier",
+			"Règles personnelles et alertes",
+			"Bilan hebdomadaire automatique",
 		],
 		highlighted: true,
 		monthly: 3900,
@@ -58,8 +58,8 @@ const OFFERS: SeedOffer[] = [
 		tagline: "Pour les traders qui veulent un suivi rapproché.",
 		features: [
 			"Tout Pro",
-			"Coach IA sans limite raisonnable",
-			"Analyse approfondie mensuelle",
+			"Connexion directe des plateformes compatibles",
+			"Statistiques avancées",
 			"Support prioritaire",
 		],
 		monthly: 7900,

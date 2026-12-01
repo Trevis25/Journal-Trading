@@ -47,10 +47,10 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 	return (
 		<div>
 			<h1 className="text-center text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
-				Débloque ton coach et arrête de payer tes émotions.
+				Débloque ton journal et arrête de payer tes émotions.
 			</h1>
 			<p className="text-muted-foreground mx-auto mt-3 max-w-xl text-center">
-				Ton diagnostic complet, ton journal et ton coach IA, dès maintenant.
+				Ton diagnostic complet, ton journal et tes analyses, dès maintenant.
 			</p>
 
 			{/* Mensuel / annuel */}
@@ -117,7 +117,7 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 						>
 							{o.highlighted && (
 								<span className="bg-primary text-primary-foreground absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-semibold">
-									Le plus choisi
+									Recommandé
 								</span>
 							)}
 							<p className="text-lg font-bold">{o.name}</p>

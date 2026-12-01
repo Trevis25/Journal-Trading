@@ -83,13 +83,13 @@ export default async function DiagnosticPage() {
 						<>
 							On a noté <span className="font-bold">{struggles[0]}</span> et{" "}
 							<span className="font-bold">{struggles[1]}</span> : ce sont
-							précisément les erreurs que ton coach va chiffrer, trade par
+							précisément les erreurs que ton journal va chiffrer, trade par
 							trade.
 						</>
 					) : (
 						<>
 							On a noté <span className="font-bold">{mainStruggle}</span> :
-							c'est précisément l'erreur que ton coach va chiffrer, trade par
+							c'est précisément l'erreur que ton journal va chiffrer, trade par
 							trade.
 						</>
 					)}
@@ -98,7 +98,7 @@ export default async function DiagnosticPage() {
 
 			{/* Aperçu flouté de ce que le diagnostic complet apporte (exemples). */}
 			<p className="mt-8 text-sm font-semibold">
-				Ce que ton coach va analyser pour toi :
+				Ce que ton journal va analyser pour toi :
 			</p>
 			<div className="relative mt-3">
 				<div aria-hidden="true" className="space-y-3 select-none">

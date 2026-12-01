@@ -17,19 +17,19 @@ const BENEFITS = [
 		visual: <CostVisual />,
 	},
 	{
-		title: "Ton coach t'arrête avant le trade de trop.",
-		text: "Il connaît tes schémas et intervient au moment où tu as l'habitude de craquer.",
+		title: "Ton journal t'alerte avant le trade de trop.",
+		text: "Tes règles et tes schémas déclenchent une alerte au moment où tu as l'habitude de craquer.",
 		visual: <AlertVisual />,
 	},
 	{
 		title: "10 secondes par trade. Rien de plus.",
-		text: "Tu notes ton état d'esprit, le coach fait le reste.",
+		text: "Tu notes ton état d'esprit, ton score se calcule tout seul.",
 		visual: <CheckinVisual />,
 	},
 ];
 
 const STEPS = [
-	"Réponds à 3 questions sur ta façon de trader",
+	"Réponds à 4 questions sur ta façon de trader",
 	"Ajoute tes trades et ton ressenti",
 	"Découvre ce que tes émotions te coûtent",
 ];
@@ -57,7 +57,7 @@ export default function LandingPage() {
 				<div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
 					<div className="text-center lg:text-left">
 						<p className="border-primary/20 bg-background/70 text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur">
-							Coach IA en psychologie du trading
+							Journal de trading et psychologie
 						</p>
 						<h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
 							{site.promise}

@@ -25,9 +25,9 @@ export default function CguPage() {
 			<section>
 				<h2>2. Objet</h2>
 				<p>
-					{site.name} est un journal de trading accompagné d'un coach basé sur
-					l'intelligence artificielle. Il aide l'utilisateur à analyser son
-					comportement et ses émotions lorsqu'il trade.
+					{site.name} est un journal de trading. Il aide l'utilisateur à
+					analyser ses résultats, son comportement et ses émotions lorsqu'il
+					trade.
 				</p>
 			</section>
 
@@ -36,9 +36,9 @@ export default function CguPage() {
 				<p>
 					{site.name} est un outil d'analyse comportementale. Il ne fournit
 					aucun conseil en investissement, aucune recommandation d'achat ou de
-					vente et aucun signal de trading. Les analyses produites par l'IA
-					peuvent contenir des erreurs. L'utilisateur reste seul responsable de
-					ses décisions et de ses pertes éventuelles.
+					vente et aucun signal de trading. Les analyses automatiques peuvent
+					contenir des erreurs. L'utilisateur reste seul responsable de ses
+					décisions et de ses pertes éventuelles.
 				</p>
 			</section>
 
