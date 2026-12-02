@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
-import Header from "@/components/header";
+import { Candles } from "@/components/brand/candles";
+import { AppMobileBar, AppSidebar } from "@/components/header";
 import { getAppState } from "@/lib/app-state";
 
 /**
@@ -18,11 +19,18 @@ export default async function AppLayout({
 	if (!state.hasAccess) redirect("/abonnement");
 
 	return (
-		<div className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
-			<Header />
-			<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-				{children}
-			</main>
+		<div className="flex min-h-svh">
+			<AppSidebar />
+			<div className="relative isolate flex min-w-0 flex-1 flex-col">
+				{/* Décor : bougies japonaises fixes derrière le contenu. */}
+				<div className="pointer-events-none fixed inset-y-0 right-0 left-0 -z-10 lg:left-60">
+					<Candles opacity={0.22} />
+				</div>
+				<AppMobileBar />
+				<main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+					{children}
+				</main>
+			</div>
 		</div>
 	);
 }

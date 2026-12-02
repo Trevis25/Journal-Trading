@@ -61,16 +61,16 @@ export default async function DiagnosticPage() {
 			</h1>
 
 			<div className="mt-6 flex flex-wrap justify-center gap-2">
-				<span className="bg-background border-border rounded-full border px-3 py-1 text-sm font-medium">
+				<span className="bg-card border-input rounded-full border px-3 py-1 text-sm font-medium">
 					{style}
 				</span>
-				<span className="bg-background border-border rounded-full border px-3 py-1 text-sm font-medium">
+				<span className="bg-card border-input rounded-full border px-3 py-1 text-sm font-medium">
 					{markets}
 				</span>
 			</div>
 
 			{/* Ce qu'on a retenu de ses réponses : personnalisation perçue, sans IA. */}
-			<div className="border-border/70 bg-background shadow-primary/5 mt-8 flex gap-3 rounded-2xl border p-5 shadow-lg">
+			<div className="border-input bg-card/90 mt-8 flex gap-3 rounded-2xl border p-5">
 				<LogoMark className="size-8" />
 				<p className="leading-relaxed">
 					{loss ? (
@@ -105,7 +105,7 @@ export default async function DiagnosticPage() {
 					{LOCKED.map((block) => (
 						<div
 							key={block.title}
-							className="border-border/70 bg-background rounded-2xl border p-5"
+							className="border-border bg-card/90 rounded-2xl border p-5"
 						>
 							<p className="font-semibold">{block.title}</p>
 							<ul className="mt-2 space-y-1 blur-[6px]">
@@ -125,7 +125,7 @@ export default async function DiagnosticPage() {
 						</span>
 						<Link
 							href="/abonnement"
-							className="group bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 mt-4 inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold whitespace-nowrap shadow-lg transition"
+							className="group bg-primary text-primary-foreground hover:bg-primary/90 mt-4 inline-flex h-12 items-center gap-2 rounded-[10px] px-6 text-[15px] font-semibold whitespace-nowrap transition"
 						>
 							Débloquer mon diagnostic complet
 							<ArrowRight className="size-4 transition group-hover:translate-x-0.5" />

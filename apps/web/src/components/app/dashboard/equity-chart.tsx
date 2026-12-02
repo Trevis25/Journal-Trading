@@ -2,7 +2,7 @@
 
 import { cn } from "@journal-trading/ui/lib/utils";
 import { Table2 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 
 import { dayLabel, money, number, pnlTone } from "@/lib/format";
 import type { DashboardStats } from "@/lib/trading";
@@ -37,7 +37,7 @@ function niceTicks(dataMin: number, dataMax: number, count = 4) {
 }
 
 /** Largeur du conteneur, suivie en continu (ref « callback » : marche même s'il apparaît plus tard). */
-function useWidth() {
+export function useWidth() {
 	const [width, setWidth] = useState(0);
 	const observer = useRef<ResizeObserver | null>(null);
 	const ref = useCallback((el: HTMLDivElement | null) => {
@@ -60,14 +60,17 @@ export function EquityChart({
 	points,
 	currency,
 	dimmed,
+	className,
 }: {
 	points: Point[];
 	currency: string;
 	dimmed?: boolean;
+	className?: string;
 }) {
 	const [ref, width] = useWidth();
 	const [active, setActive] = useState<number | null>(null);
 	const [showTable, setShowTable] = useState(false);
+	const clipId = useId().replace(/:/g, "");
 
 	// Point de départ à 0, puis un point par jour de trading.
 	const series = [{ day: "", pnl: 0, cumulative: 0, trades: 0 }, ...points];
@@ -144,13 +147,11 @@ export function EquityChart({
 	);
 
 	return (
-		<section className={cn(card, "p-5")}>
-			<div className="mb-4 flex items-start justify-between gap-3">
+		<section className={cn(card, "min-w-0 p-4 sm:p-5", className)}>
+			<div className="mb-3 flex items-start justify-between gap-3">
 				<div>
-					<h2 className="font-bold">Résultat cumulé</h2>
-					<p className="text-muted-foreground text-sm">
-						Jour de trading par jour de trading, après frais.
-					</p>
+					<h2 className="font-semibold">Résultat cumulé</h2>
+					<p className="text-muted-foreground text-xs">après frais</p>
 				</div>
 				{points.length > 0 && (
 					<button
@@ -244,22 +245,53 @@ export function EquityChart({
 										y={y(t)}
 										dy="0.32em"
 										textAnchor="end"
-										className="fill-muted-foreground text-[11px] tabular-nums"
+										className="fill-muted-foreground font-mono text-[11px]"
 									>
 										{tickLabel(t)}
 									</text>
 								</g>
 							))}
 
-							{/* Aire (voile à 10 %) puis ligne de 2 px */}
-							<path d={area} className="fill-primary/10" />
+							{/* Vert au-dessus de zéro, rouge en dessous : aire en voile, ligne de 2 px */}
+							<defs>
+								<clipPath id={`${clipId}-up`}>
+									<rect x={0} y={0} width={width} height={y(0)} />
+								</clipPath>
+								<clipPath id={`${clipId}-down`}>
+									<rect x={0} y={y(0)} width={width} height={PLOT_H} />
+								</clipPath>
+							</defs>
+							<path
+								d={area}
+								className="fade-in fill-gain-fill/15"
+								style={{ "--delay": "700ms" } as React.CSSProperties}
+								clipPath={`url(#${clipId}-up)`}
+							/>
+							<path
+								d={area}
+								className="fade-in fill-loss-fill/15"
+								style={{ "--delay": "700ms" } as React.CSSProperties}
+								clipPath={`url(#${clipId}-down)`}
+							/>
 							<path
 								d={line}
+								pathLength={1}
 								fill="none"
-								className="stroke-primary"
+								className="draw-line stroke-gain-fill"
 								strokeWidth={2}
 								strokeLinejoin="round"
 								strokeLinecap="round"
+								clipPath={`url(#${clipId}-up)`}
+							/>
+							<path
+								d={line}
+								pathLength={1}
+								fill="none"
+								className="draw-line stroke-loss-fill"
+								strokeWidth={2}
+								strokeLinejoin="round"
+								strokeLinecap="round"
+								clipPath={`url(#${clipId}-down)`}
 							/>
 
 							{/* Dates */}
@@ -280,7 +312,7 @@ export function EquityChart({
 													? "end"
 													: "middle"
 										}
-										className="fill-muted-foreground text-[11px]"
+										className="fill-muted-foreground font-mono text-[11px]"
 									>
 										{dayLabel(p.day, false)}
 									</text>
@@ -303,7 +335,11 @@ export function EquityChart({
 										cx={x(active)}
 										cy={y(current.cumulative)}
 										r={5}
-										className="fill-primary stroke-card"
+										className={
+											current && current.cumulative < 0
+												? "fill-loss-fill stroke-card"
+												: "fill-gain-fill stroke-card"
+										}
 										strokeWidth={2}
 									/>
 								</>
@@ -314,7 +350,11 @@ export function EquityChart({
 											cx={x(series.length - 1)}
 											cy={y(last.cumulative)}
 											r={4.5}
-											className="fill-primary stroke-card"
+											className={
+												last.cumulative < 0
+													? "fill-loss-fill stroke-card"
+													: "fill-gain-fill stroke-card"
+											}
 											strokeWidth={2}
 										/>
 										{/* Valeur en bout de courbe */}
@@ -325,7 +365,7 @@ export function EquityChart({
 												y(last.cumulative) < PAD_TOP + 18 ? "1.4em" : "-0.8em"
 											}
 											textAnchor="end"
-											className="fill-foreground text-xs font-semibold tabular-nums"
+											className="fill-foreground font-mono text-xs font-semibold"
 										>
 											{money(last.cumulative, currency, { signed: true })}
 										</text>
@@ -340,7 +380,7 @@ export function EquityChart({
 							className="bg-popover text-popover-foreground border-border pointer-events-none absolute top-0 z-10 rounded-xl border px-3 py-2 text-xs shadow-lg"
 							style={{ left: tooltipLeft, width: TOOLTIP_W }}
 						>
-							<p className="text-base font-bold tabular-nums">
+							<p className="font-mono text-base font-semibold">
 								{money(current.cumulative, currency, { signed: true })}
 							</p>
 							<p className="text-muted-foreground">

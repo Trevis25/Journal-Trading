@@ -55,7 +55,7 @@ export function GoogleButton({
 				}
 			}}
 			className={cn(
-				"border-border bg-background hover:bg-muted inline-flex h-12 items-center justify-center gap-3 rounded-full border px-6 text-sm font-semibold whitespace-nowrap shadow-sm transition disabled:opacity-60",
+				"border-input bg-card hover:bg-accent inline-flex h-12 items-center justify-center gap-3 rounded-[10px] border px-6 text-[15px] font-semibold whitespace-nowrap transition disabled:opacity-60",
 				className,
 			)}
 		>

@@ -69,7 +69,7 @@ export function OnboardingQuiz({ initial }: { initial: Answers }) {
 					onClick={() => setStep((s) => Math.max(0, s - 1))}
 					disabled={step === 0}
 					aria-label="Question précédente"
-					className="text-muted-foreground hover:bg-muted rounded-full p-1.5 disabled:invisible"
+					className="text-muted-foreground hover:bg-accent rounded-lg p-1.5 disabled:invisible"
 				>
 					<ArrowLeft className="size-5" />
 				</button>
@@ -79,7 +79,7 @@ export function OnboardingQuiz({ initial }: { initial: Answers }) {
 						style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }}
 					/>
 				</div>
-				<span className="text-muted-foreground w-10 text-right text-xs font-medium tabular-nums">
+				<span className="text-muted-foreground w-10 text-right font-mono text-xs font-medium">
 					{step + 1}/{QUESTIONS.length}
 				</span>
 			</div>
@@ -98,10 +98,10 @@ export function OnboardingQuiz({ initial }: { initial: Answers }) {
 								type="button"
 								onClick={() => toggle(o.value)}
 								className={cn(
-									"flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition",
+									"flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition",
 									active
-										? "border-primary bg-primary/8 ring-primary/30 ring-2"
-										: "border-border bg-background hover:border-primary/40",
+										? "border-primary bg-primary/15 ring-primary/30 ring-2"
+										: "border-input bg-card/90 hover:border-primary/50",
 								)}
 							>
 								<span>
@@ -117,7 +117,7 @@ export function OnboardingQuiz({ initial }: { initial: Answers }) {
 										"flex size-6 shrink-0 items-center justify-center rounded-full border",
 										active
 											? "border-primary bg-primary text-primary-foreground"
-											: "border-border",
+											: "border-input",
 									)}
 								>
 									{active && <Check className="size-4" />}
@@ -133,7 +133,7 @@ export function OnboardingQuiz({ initial }: { initial: Answers }) {
 					type="button"
 					disabled={selected.length === 0 || save.isPending}
 					onClick={() => next(answers)}
-					className="bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 mt-6 h-12 w-full rounded-full text-sm font-semibold shadow-lg transition disabled:opacity-50"
+					className="bg-primary text-primary-foreground hover:bg-primary/90 mt-6 h-12 w-full rounded-[10px] text-[15px] font-semibold transition disabled:opacity-50"
 				>
 					{save.isPending ? "Un instant…" : "Continuer"}
 				</button>

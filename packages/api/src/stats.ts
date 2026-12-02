@@ -13,6 +13,9 @@ export type ClosedTrade = {
 	pnl: number;
 	rMultiple: number | null;
 	score?: number | null;
+	scoreDiscipline?: number | null;
+	scorePsychology?: number | null;
+	scoreExecution?: number | null;
 	emotionBefore?: EmotionBefore | null;
 };
 
@@ -36,6 +39,11 @@ export function computeStats(trades: ClosedTrade[]) {
 	let scoreSum = 0;
 	let scored = 0;
 	const lowScore = { trades: 0, pnl: 0 };
+	const parts = {
+		discipline: { sum: 0, n: 0 },
+		psychology: { sum: 0, n: 0 },
+		execution: { sum: 0, n: 0 },
+	};
 	const emotional = { trades: 0, pnl: 0 };
 	const days = new Map<string, { pnl: number; trades: number }>();
 
@@ -65,6 +73,16 @@ export function computeStats(trades: ClosedTrade[]) {
 			if (t.score < 50) {
 				lowScore.trades++;
 				lowScore.pnl += t.pnl;
+			}
+		}
+		for (const [key, value] of [
+			["discipline", t.scoreDiscipline],
+			["psychology", t.scorePsychology],
+			["execution", t.scoreExecution],
+		] as const) {
+			if (value != null) {
+				parts[key].sum += value;
+				parts[key].n++;
 			}
 		}
 		if (t.emotionBefore && EMOTION_BEFORE_INFO[t.emotionBefore].risky) {
@@ -115,6 +133,18 @@ export function computeStats(trades: ClosedTrade[]) {
 		/** Score moyen des trades notés (sur 100). */
 		avgScore: scored ? Math.round(scoreSum / scored) : null,
 		scoredTrades: scored,
+		/** Moyenne de chaque partie du score (sur 40, 40 et 20). */
+		scoreParts: {
+			discipline: parts.discipline.n
+				? Math.round(parts.discipline.sum / parts.discipline.n)
+				: null,
+			psychology: parts.psychology.n
+				? Math.round(parts.psychology.sum / parts.psychology.n)
+				: null,
+			execution: parts.execution.n
+				? Math.round(parts.execution.sum / parts.execution.n)
+				: null,
+		},
 		/** Trades notés sous 50 et leur résultat net. */
 		lowScore: { trades: lowScore.trades, pnl: round2(lowScore.pnl) },
 		/** Trades pris sous une émotion à risque (FOMO, revanche…) et leur résultat net. */

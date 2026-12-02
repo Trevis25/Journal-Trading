@@ -1,25 +1,49 @@
+import { ArrowRight } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
+import { site } from "@/lib/site";
 
-/** En-tête de la landing : un seul chemin, vers l'inscription. */
+const SECTIONS: { href: Route; label: string }[] = [
+	{ href: "/#fonctionnalites" as Route, label: "Fonctionnalités" },
+	{ href: "/#emotions" as Route, label: "Coût des émotions" },
+	{ href: "/#import" as Route, label: "Import" },
+];
+
+/** En-tête flottant de la landing et des pages légales : reste visible au défilement. */
 export function SiteHeader() {
 	return (
-		<header className="absolute inset-x-0 top-0 z-20">
-			<div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-				<Logo className="text-base" />
-				<div className="flex items-center gap-2 sm:gap-4">
+		<header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-4">
+			<div className="nav-float border-input/70 bg-sidebar/70 mx-auto flex h-14 max-w-6xl items-center gap-8 rounded-2xl border pr-2 pl-4 backdrop-blur-md">
+				<Logo className="text-base text-white [&_svg]:size-7" />
+				<nav
+					aria-label="Sections"
+					className="hidden gap-6 text-sm font-medium md:flex"
+				>
+					{SECTIONS.map((s) => (
+						<Link
+							key={s.href}
+							href={s.href}
+							className="text-foreground/70 hover:text-foreground transition-colors"
+						>
+							{s.label}
+						</Link>
+					))}
+				</nav>
+				<div className="ml-auto flex items-center gap-1 sm:gap-2">
 					<Link
 						href="/login?mode=signin"
-						className="text-muted-foreground hover:text-foreground hidden text-sm font-medium sm:inline"
+						className="hover:text-foreground hidden px-3 py-2 text-sm font-semibold transition-colors sm:inline"
 					>
 						Se connecter
 					</Link>
 					<Link
 						href="/login"
-						className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold transition"
+						className="group btn-glow bg-primary inline-flex h-10 items-center gap-1.5 rounded-[10px] px-4 text-sm font-semibold text-white"
 					>
-						Commencer
+						{site.cta}
+						<ArrowRight className="hidden size-4 transition-transform duration-300 group-hover:translate-x-0.5 sm:block" />
 					</Link>
 				</div>
 			</div>

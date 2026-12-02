@@ -100,7 +100,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 						autoComplete="email"
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
-						className="h-11 rounded-xl"
+						className="bg-background/70 h-11 rounded-lg"
 						aria-invalid={!!errors.email}
 					/>
 					{errors.email && (
@@ -115,7 +115,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 						autoComplete={isSignup ? "new-password" : "current-password"}
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
-						className="h-11 rounded-xl"
+						className="bg-background/70 h-11 rounded-lg"
 						aria-invalid={!!errors.password}
 					/>
 					{errors.password && (
@@ -125,7 +125,7 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 				<button
 					type="submit"
 					disabled={submitting}
-					className="bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 h-12 w-full rounded-full text-sm font-semibold shadow-lg transition disabled:opacity-60"
+					className="bg-primary text-primary-foreground hover:bg-primary/90 h-12 w-full rounded-[10px] text-[15px] font-semibold transition disabled:opacity-60"
 				>
 					{submitting
 						? "Un instant…"

@@ -22,7 +22,7 @@ export default async function OnboardingPage() {
 		: {};
 
 	return (
-		<div className="border-border/70 bg-background/90 shadow-primary/10 mx-auto max-w-lg rounded-3xl border p-6 shadow-2xl backdrop-blur sm:p-8">
+		<div className="border-input bg-card/90 mx-auto max-w-lg rounded-2xl border p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] backdrop-blur sm:p-8">
 			<OnboardingQuiz initial={initial} />
 		</div>
 	);

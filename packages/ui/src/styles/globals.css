@@ -47,38 +47,40 @@
 	--loss-fill: #dc4a3a;
 }
 
+/* Thème du produit : sombre, façon plateforme de trading (maquette validée le 1er déc. 2026). */
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.673 0.182 276.935);
-	--primary-foreground: oklch(0.145 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.371 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.585 0.233 277.117);
-	--chart-1: oklch(0.87 0.065 274.039);
-	--chart-2: oklch(0.785 0.115 274.713);
-	--chart-3: oklch(0.673 0.182 276.935);
-	--chart-4: oklch(0.585 0.233 277.117);
-	--chart-5: oklch(0.457 0.24 277.023);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
+	color-scheme: dark;
+	--background: #0b0d14;
+	--foreground: #e8eaf3;
+	--card: #121624;
+	--card-foreground: #e8eaf3;
+	--popover: #151a2a;
+	--popover-foreground: #e8eaf3;
+	--primary: #6e6cf5;
+	--primary-foreground: #ffffff;
+	--secondary: #1a1e2e;
+	--secondary-foreground: #e8eaf3;
+	--muted: #161a28;
+	--muted-foreground: #8d93ab;
+	--accent: #1a1e33;
+	--accent-foreground: #e8eaf3;
+	--destructive: #f07a6e;
+	--border: #1f2436;
+	--input: #262b40;
+	--ring: #6e6cf5;
+	--chart-1: #c7c8ff;
+	--chart-2: #a5a6ff;
+	--chart-3: #8b8afa;
+	--chart-4: #6e6cf5;
+	--chart-5: #4f4ccf;
+	--sidebar: #0e1120;
+	--sidebar-foreground: #8d93ab;
+	--sidebar-primary: #6e6cf5;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: #1a1e33;
+	--sidebar-accent-foreground: #ffffff;
+	--sidebar-border: #1c2030;
+	--sidebar-ring: #6e6cf5;
 	--gain: #2bbfad;
 	--loss: #f07a6e;
 	--gain-fill: #17a898;
@@ -87,6 +89,7 @@
 
 @theme inline {
 	--font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+	--font-mono: var(--font-num), ui-monospace, SFMono-Regular, monospace;
 	--color-gain: var(--gain);
 	--color-loss: var(--loss);
 	--color-gain-fill: var(--gain-fill);

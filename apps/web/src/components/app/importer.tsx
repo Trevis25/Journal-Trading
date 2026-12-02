@@ -118,9 +118,16 @@ const HOW_TO: { title: string; steps: string[] }[] = [
 		],
 	},
 	{
-		title: "Prop firm ou autre plateforme",
+		title: "Compte de prop firm (FTMO, FundedNext…)",
 		steps: [
-			"Exporte l'historique de tes trades en CSV depuis ton tableau de bord.",
+			"Ouvre ton compte sur MetaTrader ou cTrader, avec les identifiants envoyés par la prop firm.",
+			"Exporte le rapport comme indiqué ci-dessus pour ta plateforme.",
+		],
+	},
+	{
+		title: "Autre plateforme",
+		steps: [
+			"Exporte l'historique de tes trades en CSV.",
 			"Fichier Excel (.xlsx) : ouvre-le et enregistre-le en CSV.",
 		],
 	},

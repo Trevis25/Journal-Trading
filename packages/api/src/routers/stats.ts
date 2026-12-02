@@ -51,6 +51,9 @@ export const statsRouter = router({
 						pnl: sql<number>`${trade.pnl}::float8`,
 						rMultiple: sql<number | null>`${trade.rMultiple}::float8`,
 						score: trade.score,
+						scoreDiscipline: trade.scoreDiscipline,
+						scorePsychology: trade.scorePsychology,
+						scoreExecution: trade.scoreExecution,
 						emotionBefore: trade.emotionBefore,
 					})
 					.from(trade)

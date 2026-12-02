@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Barlow, JetBrains_Mono } from "next/font/google";
 
 import "../index.css";
 import Providers from "@/components/providers";
 import { site } from "@/lib/site";
 
-/** Police unique du site (règle : une seule police). */
-const brandFont = Plus_Jakarta_Sans({
+/** Police du texte : technique, un peu condensée, façon tableau de bord. */
+const brandFont = Barlow({
 	variable: "--font-brand",
+	subsets: ["latin"],
+	weight: ["400", "500", "600", "700", "800"],
+	display: "swap",
+});
+
+/** Police des chiffres (montants, scores, dates) : à chasse fixe, comme un terminal. */
+const numFont = JetBrains_Mono({
+	variable: "--font-num",
 	subsets: ["latin"],
 	display: "swap",
 });
@@ -42,7 +50,11 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="fr" className={brandFont.variable} suppressHydrationWarning>
+		<html
+			lang="fr"
+			className={`${brandFont.variable} ${numFont.variable}`}
+			suppressHydrationWarning
+		>
 			<body className="antialiased">
 				<Providers>{children}</Providers>
 			</body>

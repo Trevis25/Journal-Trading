@@ -74,16 +74,19 @@ export function PnlCalendar({
 		`/trades?du=${day}&au=${day}${accountId ? `&compte=${accountId}` : ""}` as Route;
 
 	return (
-		<section className={cn(card, "p-5")}>
+		<section className={cn(card, "p-4 sm:p-5")}>
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h2 className="font-bold first-letter:uppercase">{title}</h2>
+					<h2 className="font-semibold first-letter:uppercase">{title}</h2>
 					<p className="text-muted-foreground text-sm">
 						{calendar.data && calendar.data.tradeCount > 0 ? (
 							<>
 								Mois&nbsp;:{" "}
 								<span
-									className={cn("font-semibold", pnlTone(calendar.data.netPnl))}
+									className={cn(
+										"font-mono font-semibold",
+										pnlTone(calendar.data.netPnl),
+									)}
 								>
 									{money(calendar.data.netPnl, currency, { signed: true })}
 								</span>{" "}
@@ -181,7 +184,7 @@ export function PnlCalendar({
 										<span className="flex items-start justify-between gap-1">
 											<span
 												className={cn(
-													"text-[11px] font-semibold",
+													"font-mono text-[11px] font-semibold",
 													day === today
 														? "bg-primary text-primary-foreground inline-flex size-5 items-center justify-center rounded-full"
 														: "text-muted-foreground",
@@ -192,7 +195,7 @@ export function PnlCalendar({
 											{d && d.avgScore !== null && (
 												<ScoreBadge
 													score={d.avgScore}
-													className="hidden min-w-0 px-1.5 text-[10px] sm:inline-flex"
+													className="hidden min-w-0 px-1.5 font-mono text-[10px] sm:inline-flex"
 												/>
 											)}
 										</span>
@@ -200,7 +203,7 @@ export function PnlCalendar({
 											<span className="mt-auto block text-right">
 												<span
 													className={cn(
-														"block text-[11px] leading-tight font-bold tabular-nums sm:text-sm",
+														"block font-mono text-[11px] leading-tight font-semibold sm:text-[13px]",
 														pnlTone(d.pnl),
 													)}
 												>
@@ -235,21 +238,24 @@ export function PnlCalendar({
 											base,
 											"hover:ring-primary/30 transition hover:ring-2",
 											d.pnl > 0
-												? "border-gain-fill/30 bg-gain-fill/10"
+												? "border-gain-fill/35 bg-gain-fill/15"
 												: d.pnl < 0
-													? "border-loss-fill/30 bg-loss-fill/10"
+													? "border-loss-fill/35 bg-loss-fill/15"
 													: "border-border bg-muted/60",
 										)}
 									>
 										{content}
 									</Link>
 								) : (
-									<div key={day} className={cn(base, "border-border/60")}>
+									<div
+										key={day}
+										className={cn(base, "border-border/60 bg-background/25")}
+									>
 										{content}
 									</div>
 								);
 							})}
-							<div className="bg-muted/50 hidden flex-col justify-center rounded-lg px-2 text-right sm:flex sm:h-20">
+							<div className="border-border/60 bg-background/40 hidden flex-col justify-center rounded-lg border px-2 text-right sm:flex sm:h-20">
 								<span className="text-muted-foreground text-[11px]">
 									Semaine {w + 1}
 								</span>
@@ -257,7 +263,7 @@ export function PnlCalendar({
 									<>
 										<span
 											className={cn(
-												"text-sm font-bold tabular-nums",
+												"font-mono text-[13px] font-semibold",
 												pnlTone(totals.pnl),
 											)}
 										>

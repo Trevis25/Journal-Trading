@@ -74,12 +74,14 @@ export function useScopeAndPeriod() {
 /** Rangée de filtres au-dessus d'une page : elle s'applique à tout ce qui est en dessous. */
 export function ScopeFilters({
 	state,
+	className,
 }: {
 	state: ReturnType<typeof useScopeAndPeriod>;
+	className?: string;
 }) {
 	const { options, selected, period, setScope, setPeriod } = state;
 	return (
-		<div className="mb-5 flex flex-wrap items-center gap-3">
+		<div className={cn("mb-5 flex flex-wrap items-center gap-2", className)}>
 			{options.length > 1 && selected && (
 				<select
 					aria-label="Comptes affichés"

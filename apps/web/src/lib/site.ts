@@ -10,6 +10,6 @@ export const site = {
 	),
 	promise: "Arrête de perdre de l'argent à cause de tes émotions.",
 	description:
-		"Ton journal analyse chacun de tes trades et te montre précisément quand le FOMO, la peur ou la vengeance vident ton compte.",
-	cta: "Voir ce que mes émotions me coûtent",
+		"Chaque trade, chaque émotion, chaque règle enfreinte : ton journal chiffre ce que le revenge trading, le FOMO et l'overtrading te coûtent, puis t'aide à arrêter.",
+	cta: "Créer mon compte",
 } as const;

@@ -55,7 +55,7 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 
 			{/* Mensuel / annuel */}
 			<div className="mt-8 flex justify-center">
-				<div className="border-border bg-background inline-flex rounded-full border p-1 shadow-sm">
+				<div className="border-input bg-card inline-flex rounded-lg border p-1">
 					{(
 						[
 							["month", "Mensuel"],
@@ -67,7 +67,7 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 							type="button"
 							onClick={() => setPeriod(value)}
 							className={cn(
-								"rounded-full px-5 py-2 text-sm font-semibold transition",
+								"rounded-md px-5 py-2 text-sm font-semibold transition",
 								interval === value
 									? "bg-primary text-primary-foreground"
 									: "text-muted-foreground hover:text-foreground",
@@ -92,12 +92,12 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 			</div>
 
 			{/* Offres */}
-			<div className="mt-8 grid gap-4 md:grid-cols-3">
+			<div className="stagger mt-8 grid gap-4 md:grid-cols-3">
 				{offers.isPending &&
 					[0, 1, 2].map((i) => (
 						<div
 							key={i}
-							className="bg-muted/60 h-96 animate-pulse rounded-3xl"
+							className="bg-muted/60 h-96 animate-pulse rounded-2xl"
 						/>
 					))}
 				{offers.data?.map((o) => {
@@ -109,12 +109,13 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 						<div
 							key={o.id}
 							className={cn(
-								"bg-background relative flex flex-col rounded-3xl border p-6",
+								"bg-card/90 relative flex flex-col rounded-2xl border p-6",
 								o.highlighted
-									? "border-primary shadow-primary/15 shadow-2xl md:-translate-y-2"
-									: "border-border shadow-primary/5 shadow-lg",
+									? "border-primary shadow-primary/20 shadow-2xl md:-translate-y-2"
+									: "border-input",
 							)}
 						>
+							{o.highlighted && <span className="sheen" aria-hidden="true" />}
 							{o.highlighted && (
 								<span className="bg-primary text-primary-foreground absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-semibold">
 									Recommandé
@@ -127,12 +128,18 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 								</p>
 							)}
 							<p className="mt-5">
-								<span className="text-4xl font-extrabold tracking-tight">
+								<span
+									key={interval}
+									className="swap-in inline-block font-mono text-4xl font-semibold tracking-tight"
+								>
 									{euros(perMonth, interval === "year" ? 2 : 0)}
 								</span>
 								<span className="text-muted-foreground text-sm"> / mois</span>
 							</p>
-							<p className="text-muted-foreground h-5 text-xs">
+							<p
+								key={interval}
+								className="swap-in text-muted-foreground h-5 text-xs"
+							>
 								{interval === "year"
 									? `soit ${euros(price.amountCents)} facturés par an`
 									: "sans engagement"}
@@ -150,10 +157,10 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 								disabled={pending !== null}
 								onClick={() => choose(price.id)}
 								className={cn(
-									"mt-6 h-12 w-full rounded-full text-sm font-semibold transition disabled:opacity-60",
+									"mt-6 h-12 w-full rounded-[10px] text-[15px] font-semibold transition disabled:opacity-60",
 									o.highlighted
-										? "bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 shadow-lg"
-										: "border-border hover:bg-muted border",
+										? "bg-primary text-primary-foreground hover:bg-primary/90"
+										: "border-input hover:bg-accent border",
 								)}
 							>
 								{pending === price.id ? "Redirection…" : `Choisir ${o.name}`}
@@ -177,7 +184,7 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 							await devAccess.mutateAsync();
 							router.push("/dashboard");
 						}}
-						className="rounded-full border border-dashed border-amber-500 px-4 py-2 text-xs font-semibold text-amber-700"
+						className="rounded-full border border-dashed border-amber-400/60 px-4 py-2 text-xs font-semibold text-amber-300"
 					>
 						Développement : activer un accès de test sans payer
 					</button>

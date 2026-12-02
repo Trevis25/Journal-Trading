@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 
 /** Briques visuelles de l'espace connecté, dans le style de la landing et du paywall. */
 
-export const card = "rounded-2xl border border-border bg-card shadow-sm";
+/** Carte : légèrement transparente pour laisser deviner les bougies du fond. */
+export const card = "rounded-xl border border-border bg-card/80";
 
 export const input =
-	"h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 aria-invalid:border-loss disabled:opacity-60";
+	"h-10 w-full rounded-lg border border-input bg-background/70 px-3 text-sm outline-none transition placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 aria-invalid:border-loss disabled:opacity-60";
 
 export const select = cn(
 	input,
@@ -14,16 +15,16 @@ export const select = cn(
 );
 
 export const buttonPrimary =
-	"inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60";
+	"inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60";
 
 export const buttonSecondary =
-	"inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border bg-background px-4 text-sm font-semibold transition hover:bg-muted disabled:pointer-events-none disabled:opacity-60";
+	"inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-input bg-card px-4 text-sm font-semibold transition hover:bg-accent disabled:pointer-events-none disabled:opacity-60";
 
 export const buttonGhost =
-	"inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-60";
+	"inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-60";
 
 export const buttonDanger =
-	"inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-loss/30 px-4 text-sm font-semibold text-loss transition hover:bg-loss-fill/10 disabled:pointer-events-none disabled:opacity-60";
+	"inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-loss/30 px-4 text-sm font-semibold text-loss transition hover:bg-loss-fill/10 disabled:pointer-events-none disabled:opacity-60";
 
 export function PageHeader({
 	title,
@@ -109,7 +110,7 @@ export function Segmented<T extends string>({
 	return (
 		<fieldset
 			className={cn(
-				"border-border bg-muted/50 max-w-full gap-1 rounded-full border p-1",
+				"border-input bg-card max-w-full gap-0.5 rounded-lg border p-0.5",
 				fill
 					? "grid w-full auto-cols-fr grid-flow-col sm:inline-flex sm:w-auto"
 					: "inline-flex flex-wrap",
@@ -123,14 +124,14 @@ export function Segmented<T extends string>({
 					aria-pressed={value === o.value}
 					onClick={() => onChange(o.value)}
 					className={cn(
-						"rounded-full font-semibold whitespace-nowrap transition",
+						"rounded-md font-semibold whitespace-nowrap transition",
 						size === "sm"
 							? "px-3 py-1 text-xs"
 							: fill
 								? "px-2 py-1.5 text-xs sm:px-4 sm:text-sm"
 								: "px-4 py-1.5 text-sm",
 						value === o.value
-							? "bg-background text-foreground shadow-sm"
+							? "bg-accent text-foreground"
 							: "text-muted-foreground hover:text-foreground",
 					)}
 				>
