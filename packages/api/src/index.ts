@@ -29,6 +29,15 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 	});
 });
 
+/** Réservé aux comptes listés dans ADMIN_EMAILS (page de suivi). */
+export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+	const email = ctx.session.user.email.toLowerCase();
+	if (!ctx.services.config.ADMIN_EMAILS.includes(email)) {
+		throw new TRPCError({ code: "FORBIDDEN", message: "Accès réservé" });
+	}
+	return next();
+});
+
 /** Réservé aux abonnés : exige un abonnement Whop actif (ou en essai). */
 export const paidProcedure = protectedProcedure.use(async ({ ctx, next }) => {
 	const [active] = await ctx.db

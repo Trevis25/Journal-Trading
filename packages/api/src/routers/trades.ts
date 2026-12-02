@@ -7,7 +7,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-
+import { recordFirstTrade } from "../analytics";
 import type { Context } from "../context";
 import { paidProcedure, router } from "../index";
 import {
@@ -391,6 +391,7 @@ export const tradesRouter = router({
 			.values({ userId, ...values })
 			.returning({ id: trade.id });
 		if (!row) throw notFound();
+		await recordFirstTrade(ctx.db, userId, "manual");
 		const violations = input.tz
 			? await violationsForTrade(
 					ctx.db,

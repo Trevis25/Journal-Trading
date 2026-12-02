@@ -13,6 +13,7 @@ import {
 	startJobs,
 } from "@journal-trading/jobs";
 import { createMailer } from "@journal-trading/notifications";
+import { sql } from "drizzle-orm";
 
 import { ENV } from "./env";
 import { processWhopWebhook } from "./handlers/whop";
@@ -41,6 +42,20 @@ await boss.work<JobPayloads["ai-weekly-review"]>(
 		// TODO : pour chaque abonné actif, générer un bilan hebdomadaire avec le coach IA,
 		// l'enregistrer dans ai_insight puis notifier ("ai.weekly_review_ready").
 	},
+);
+
+// Suivi des inscriptions : les visites anonymes sont gardées 25 mois au plus
+// (politique de confidentialité). Le parcours des inscrits part avec leur compte.
+await boss.work(QUEUES.purgeAnalytics, async () => {
+	await db.execute(
+		sql`delete from funnel_event where user_id is null and at < now() - interval '25 months'`,
+	);
+});
+await boss.schedule(
+	QUEUES.purgeAnalytics,
+	"30 3 * * *",
+	{},
+	{ tz: "Europe/Paris" },
 );
 
 // Bilan IA chaque lundi à 7 h (heure de Paris).

@@ -1,5 +1,5 @@
 import type { Database } from "@journal-trading/db";
-import { webhookEvent } from "@journal-trading/db/schema/index";
+import { funnelEvent, webhookEvent } from "@journal-trading/db/schema/index";
 import type { Enqueue } from "@journal-trading/jobs";
 import { notify } from "@journal-trading/notifications";
 import {
@@ -37,6 +37,16 @@ export async function processWhopWebhook(
 					event.data as unknown as Whop.Membership,
 				);
 				if (sub) {
+					// Suivi des inscriptions : dernière étape de l'entonnoir.
+					if (
+						event.type === "membership.activated" &&
+						(sub.status === "active" || sub.status === "trialing")
+					)
+						await db.insert(funnelEvent).values({
+							name: "subscription_active",
+							userId: sub.userId,
+							props: { status: sub.status },
+						});
 					await notify(deps, {
 						userId: sub.userId,
 						type: "billing.subscription_changed",

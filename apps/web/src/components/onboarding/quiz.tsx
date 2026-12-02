@@ -6,8 +6,9 @@ import { useMutation } from "@tanstack/react-query";
 import type { inferRouterInputs } from "@trpc/server";
 import { ArrowLeft, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { track } from "@/lib/track";
 import { useTRPC } from "@/utils/trpc";
 
 import { QUESTIONS } from "./questions";
@@ -21,6 +22,21 @@ export function OnboardingQuiz({ initial }: { initial: Answers }) {
 	const save = useMutation(trpc.onboarding.save.mutationOptions());
 	const [step, setStep] = useState(0);
 	const [answers, setAnswers] = useState<Answers>(initial);
+
+	// Juste après l'inscription : provenance du compte (passée dans l'adresse), puis
+	// on la retire de l'adresse. Le serveur ne garde que la première.
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		if (!params.has("src")) return;
+		track("signup_source", {}, params.get("src") ?? "direct");
+		window.history.replaceState(null, "", window.location.pathname);
+	}, []);
+
+	// Chaque question affichée : on voit à quelle question les gens abandonnent.
+	useEffect(() => {
+		const q = QUESTIONS[step];
+		if (q) track("onboarding_step", { step: step + 1, key: q.key });
+	}, [step]);
 
 	const question = QUESTIONS[step];
 	if (!question) return null;

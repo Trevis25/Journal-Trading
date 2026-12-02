@@ -16,6 +16,8 @@ export type Services = {
 		OPENAI_MODEL: string;
 		/** true uniquement en développement local (outils de test, ex. accès sans payer). */
 		IS_DEV: boolean;
+		/** E-mails (en minuscules) qui ont accès à la page de suivi. */
+		ADMIN_EMAILS: string[];
 	};
 };
 

@@ -25,3 +25,19 @@ export async function getAppState(): Promise<AppState | null> {
 	const json = (await res.json()) as { result: { data: AppState } };
 	return json.result.data;
 }
+
+/**
+ * Le compte connecté a-t-il accès à la page de suivi (ADMIN_EMAILS côté serveur) ?
+ * null : pas connecté.
+ */
+export async function getIsAdmin(): Promise<boolean | null> {
+	const cookie = (await headers()).get("cookie") ?? "";
+	const res = await fetch(`${serverUrl()}/trpc/analytics.isAdmin`, {
+		headers: { cookie },
+		cache: "no-store",
+	});
+	if (res.status === 401) return null;
+	if (!res.ok) return false;
+	const json = (await res.json()) as { result: { data: boolean } };
+	return json.result.data === true;
+}

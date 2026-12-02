@@ -1,6 +1,5 @@
 import { ArrowRight, Lock } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { LogoMark } from "@/components/brand/logo";
@@ -10,6 +9,7 @@ import {
 	STRUGGLE_SHORT,
 	STYLE_SHORT,
 } from "@/components/onboarding/questions";
+import { TrackedLink, TrackView } from "@/components/tracking";
 import { getAppState } from "@/lib/app-state";
 
 export const metadata: Metadata = { title: "Ton diagnostic" };
@@ -53,6 +53,7 @@ export default async function DiagnosticPage() {
 
 	return (
 		<div className="mx-auto max-w-2xl">
+			<TrackView name="diagnostic_view" />
 			<p className="text-primary text-center text-sm font-semibold">
 				Ton profil de trader est prêt
 			</p>
@@ -123,13 +124,14 @@ export default async function DiagnosticPage() {
 						<span className="bg-primary text-primary-foreground mx-auto flex size-11 items-center justify-center rounded-full shadow-lg">
 							<Lock className="size-5" />
 						</span>
-						<Link
+						<TrackedLink
+							event="diagnostic_cta"
 							href="/abonnement"
 							className="group bg-primary text-primary-foreground hover:bg-primary/90 mt-4 inline-flex h-12 items-center gap-2 rounded-[10px] px-6 text-[15px] font-semibold whitespace-nowrap transition"
 						>
 							Débloquer mon diagnostic complet
 							<ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-						</Link>
+						</TrackedLink>
 					</div>
 				</div>
 			</div>

@@ -2,10 +2,11 @@
 
 import { cn } from "@journal-trading/ui/lib/utils";
 import { Pause, Play } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { useCountUp, useInView } from "@/lib/motion";
+import { getSource, track } from "@/lib/track";
 
 import { usd } from "./format";
 
@@ -46,6 +47,14 @@ export function DemoFilm({ className }: { className?: string }) {
 		threshold: 0.2,
 	});
 	const halted = userPaused || inView === false;
+
+	// Suivi : chaque chapitre vu (une fois par visite), pour savoir jusqu'où la démo est regardée.
+	const seen = useRef(new Set<number>());
+	useEffect(() => {
+		if (!inView || seen.current.has(film.current)) return;
+		seen.current.add(film.current);
+		track("demo_chapter", { chapter: film.current + 1 }, getSource());
+	}, [film.current, inView]);
 
 	function go(index: number) {
 		setFilm((f) => ({

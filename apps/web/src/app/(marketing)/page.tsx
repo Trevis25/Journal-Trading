@@ -1,10 +1,10 @@
 import { ArrowRight, Check } from "lucide-react";
-import Link from "next/link";
 
 import { GoogleButton } from "@/components/auth/google-button";
 import { Candles, PageCandles } from "@/components/brand/candles";
 import { DemoFilm } from "@/components/landing/demo-film";
 import { EmotionCostCard } from "@/components/landing/emotion-cost-card";
+import { LandingTracker, SignupLink } from "@/components/tracking";
 import { site } from "@/lib/site";
 
 const POINTS = [
@@ -68,15 +68,21 @@ function Compatibility() {
 	);
 }
 
-function PrimaryCta({ className = "" }: { className?: string }) {
+function PrimaryCta({
+	location,
+	className = "",
+}: {
+	location: string;
+	className?: string;
+}) {
 	return (
-		<Link
-			href="/login"
+		<SignupLink
+			location={location}
 			className={`group btn-glow bg-primary inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-6 text-[15px] font-semibold whitespace-nowrap text-white ${className}`}
 		>
 			{site.cta}
 			<ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-		</Link>
+		</SignupLink>
 	);
 }
 
@@ -85,6 +91,7 @@ export default function LandingPage() {
 	return (
 		<>
 			<PageCandles />
+			<LandingTracker />
 			{/* HERO + DÉMO, sur fond de bougies */}
 			<section className="relative isolate overflow-clip px-4 pt-32 sm:px-6 sm:pt-36">
 				<div className="candle-vignette-soft -z-10" aria-hidden="true" />
@@ -115,8 +122,11 @@ export default function LandingPage() {
 						className="rise-in mt-8 flex flex-col items-stretch gap-2.5 sm:flex-row sm:justify-center"
 						style={at(0, 800)}
 					>
-						<PrimaryCta />
-						<GoogleButton className="border-input bg-card/85 hover:bg-accent h-12 rounded-[10px] text-[15px] shadow-none" />
+						<PrimaryCta location="hero" />
+						<GoogleButton
+							trackLocation="google"
+							className="border-input bg-card/85 hover:bg-accent h-12 rounded-[10px] text-[15px] shadow-none"
+						/>
 					</div>
 					<p
 						className="fade-in text-muted-foreground mt-4 text-[13px]"
@@ -274,7 +284,7 @@ export default function LandingPage() {
 						Crée ton compte, réponds à 4 questions, et découvre ce que tes
 						émotions te coûtent.
 					</p>
-					<PrimaryCta className="mt-7" />
+					<PrimaryCta location="final" className="mt-7" />
 				</div>
 			</section>
 		</>

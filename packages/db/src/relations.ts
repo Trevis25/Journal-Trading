@@ -11,4 +11,5 @@ export const relations = {
 	...schema.aiRelations,
 	...schema.notificationRelations,
 	...schema.profileRelations,
+	...schema.analyticsRelations,
 };

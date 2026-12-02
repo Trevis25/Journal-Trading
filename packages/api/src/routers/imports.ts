@@ -8,6 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { recordFirstTrade } from "../analytics";
 import { paidProcedure, router } from "../index";
 import { computeR } from "../score";
 import { guessAssetClass, round2 } from "../trading";
@@ -68,7 +69,7 @@ export const importsRouter = router({
 			await assertOwnAccount(ctx, input.accountId);
 			const userId = ctx.session.user.id;
 
-			return ctx.db.transaction(async (tx) => {
+			const result = await ctx.db.transaction(async (tx) => {
 				const [created] = await tx
 					.insert(tradeImport)
 					.values({
@@ -128,6 +129,8 @@ export const importsRouter = router({
 					.where(eq(tradeImport.id, created.id));
 				return { importId: created.id, imported, duplicates };
 			});
+			await recordFirstTrade(ctx.db, ctx.session.user.id, "import");
+			return result;
 		}),
 
 	/** Historique des imports, avec le nombre de trades encore présents. */

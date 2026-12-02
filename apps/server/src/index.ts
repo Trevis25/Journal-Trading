@@ -7,6 +7,7 @@ import { logger } from "hono/logger";
 import { createContext } from "./context";
 import { ENV } from "./env.server";
 import { notificationsStream } from "./routes/notifications-stream";
+import { track } from "./routes/track";
 import { webhooks } from "./routes/webhooks";
 import { auth } from "./services";
 
@@ -26,6 +27,7 @@ app.use(
 app.on(["POST", "GET"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
 
 app.route("/api/notifications", notificationsStream);
+app.route("/api/parcours", track);
 app.route("/webhooks", webhooks);
 
 app.use(

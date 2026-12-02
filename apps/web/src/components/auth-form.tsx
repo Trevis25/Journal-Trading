@@ -4,12 +4,13 @@ import { Input } from "@journal-trading/ui/components/input";
 import { Label } from "@journal-trading/ui/components/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import z from "zod";
 
 import { GoogleButton } from "@/components/auth/google-button";
 import { authClient } from "@/lib/auth-client";
+import { getSource, track, withSource } from "@/lib/track";
 
 const schema = z.object({
 	email: z.email("Adresse e-mail invalide"),
@@ -46,6 +47,11 @@ export default function AuthForm({
 	const [submitting, setSubmitting] = useState(false);
 	const isSignup = mode === "signup";
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: une visite par affichage de la page.
+	useEffect(() => {
+		track("login_view", { mode: initialMode }, getSource());
+	}, []);
+
 	async function onSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		const parsed = schema.safeParse({ email, password });
@@ -63,7 +69,12 @@ export default function AuthForm({
 		const callbacks = {
 			// Nouveau compte → questions d'onboarding. Connexion → l'espace connecté
 			// redirige lui-même vers la bonne étape (onboarding, abonnement ou app).
-			onSuccess: () => router.push(isSignup ? "/onboarding" : "/dashboard"),
+			onSuccess: () =>
+				router.push(
+					isSignup
+						? (withSource("/onboarding", getSource()) as "/onboarding")
+						: "/dashboard",
+				),
 			onError: (ctx: { error: { message?: string; statusText?: string } }) => {
 				setSubmitting(false);
 				toast.error(ctx.error.message || ctx.error.statusText);
@@ -132,7 +143,17 @@ export default function AuthForm({
 					)}
 				</div>
 				<div className="space-y-1.5">
-					<Label htmlFor="password">Mot de passe</Label>
+					<div className="flex items-baseline justify-between gap-2">
+						<Label htmlFor="password">Mot de passe</Label>
+						{!isSignup && (
+							<Link
+								href="/mot-de-passe-oublie"
+								className="text-primary text-xs font-semibold hover:underline"
+							>
+								Mot de passe oublié ?
+							</Link>
+						)}
+					</div>
 					<Input
 						id="password"
 						type="password"

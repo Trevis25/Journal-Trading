@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { getSource, track, withSource } from "@/lib/track";
 
 function GoogleIcon() {
 	return (
@@ -33,9 +34,12 @@ function GoogleIcon() {
 export function GoogleButton({
 	className,
 	label = "Continuer avec Google",
+	trackLocation,
 }: {
 	className?: string;
 	label?: string;
+	/** Sur la landing : compte le clic comme un clic d'inscription (« google »). */
+	trackLocation?: string;
 }) {
 	const [loading, setLoading] = useState(false);
 
@@ -46,12 +50,15 @@ export function GoogleButton({
 			onClick={async () => {
 				setLoading(true);
 				const origin = window.location.origin;
+				const source = getSource();
+				if (trackLocation)
+					track("cta_click", { location: trackLocation }, source);
 				const { error } = await authClient.signIn.social({
 					provider: "google",
 					// Compte existant → l'espace connecté redirige vers la bonne étape.
 					callbackURL: `${origin}/dashboard`,
 					// Nouveau compte → questions d'onboarding, comme l'inscription par e-mail.
-					newUserCallbackURL: `${origin}/onboarding`,
+					newUserCallbackURL: `${origin}${withSource("/onboarding", source)}`,
 					// Refus ou erreur → retour sur la connexion, avec un message clair.
 					errorCallbackURL: `${origin}/login?mode=signin`,
 				});

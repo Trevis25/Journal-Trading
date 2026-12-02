@@ -11,6 +11,7 @@ export const QUEUES = {
 	sendEmail: "send-email",
 	processWhopWebhook: "process-whop-webhook",
 	aiWeeklyReview: "ai-weekly-review",
+	purgeAnalytics: "purge-analytics",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -20,6 +21,7 @@ export type JobPayloads = {
 	"send-email": { to: string; subject: string; text: string; html?: string };
 	"process-whop-webhook": { eventId: string };
 	"ai-weekly-review": { userId?: string };
+	"purge-analytics": Record<string, never>;
 };
 
 export type Jobs = PgBoss;

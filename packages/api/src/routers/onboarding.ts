@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { getAccess } from "../access";
+import { recordEvent } from "../analytics";
 import { protectedProcedure, router } from "../index";
 
 export const MARKETS = [
@@ -58,6 +59,11 @@ export const onboardingRouter = router({
 			.insert(traderProfile)
 			.values({ userId: ctx.session.user.id, ...values })
 			.onConflictDoUpdate({ target: traderProfile.userId, set: values });
+		await recordEvent(ctx.db, {
+			name: "onboarding_done",
+			userId: ctx.session.user.id,
+			props: { style: input.style, struggles: input.struggles.join(",") },
+		});
 		return { ok: true };
 	}),
 });

@@ -19,6 +19,12 @@ export function SiteFooter() {
 				>
 					Confidentialité
 				</Link>
+				<Link
+					href="/mentions-legales"
+					className="hover:text-foreground transition"
+				>
+					Mentions légales
+				</Link>
 			</nav>
 		</footer>
 	);

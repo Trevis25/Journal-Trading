@@ -9,6 +9,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { getAccess } from "../access";
+import { recordEvent } from "../analytics";
 import { protectedProcedure, publicProcedure, router } from "../index";
 
 export const billingRouter = router({
@@ -82,6 +83,11 @@ export const billingRouter = router({
 				userId: ctx.session.user.id,
 				redirectUrl: `${config.APP_URL}/dashboard?checkout=success`,
 			});
+			await recordEvent(ctx.db, {
+				name: "checkout_started",
+				userId: ctx.session.user.id,
+				props: { priceId: input.priceId },
+			});
 			return { url };
 		}),
 
@@ -106,6 +112,12 @@ export const billingRouter = router({
 				target: subscription.whopMembershipId,
 				set: { status: "active" },
 			});
+		// Marqué « dev » : exclu des abonnés dans les statistiques.
+		await recordEvent(ctx.db, {
+			name: "subscription_active",
+			userId,
+			props: { dev: true },
+		});
 		return { ok: true };
 	}),
 });

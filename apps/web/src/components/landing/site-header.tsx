@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
+import { SignupLink } from "@/components/tracking";
 import { site } from "@/lib/site";
 
 const SECTIONS: { href: Route; label: string }[] = [
@@ -38,13 +39,13 @@ export function SiteHeader() {
 					>
 						Se connecter
 					</Link>
-					<Link
-						href="/login"
+					<SignupLink
+						location="header"
 						className="group btn-glow bg-primary inline-flex h-10 items-center gap-1.5 rounded-[10px] px-4 text-sm font-semibold text-white"
 					>
 						{site.cta}
 						<ArrowRight className="hidden size-4 transition-transform duration-300 group-hover:translate-x-0.5 sm:block" />
-					</Link>
+					</SignupLink>
 				</div>
 			</div>
 		</header>

@@ -4,11 +4,14 @@ import { cn } from "@journal-trading/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { track } from "@/lib/track";
 import { useTRPC } from "@/utils/trpc";
+
+import { PaywallFeedback } from "./paywall-feedback";
 
 type Interval = "month" | "year";
 
@@ -31,7 +34,45 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 	const [interval, setPeriod] = useState<Interval>("year");
 	const [pending, setPending] = useState<string | null>(null);
 
-	async function choose(priceId: string) {
+	// Suivi : arrivée, temps passé avant de partir, et si une offre a été choisie.
+	const shownAt = useRef(Date.now());
+	const viewed = useRef(false);
+	const left = useRef(false);
+	const chose = useRef(false);
+	const hasChosen = useCallback(() => chose.current, []);
+	const leave = useCallback(() => {
+		if (left.current) return;
+		left.current = true;
+		track("paywall_leave", {
+			seconds: Math.round((Date.now() - shownAt.current) / 1000),
+			chose: chose.current,
+		});
+	}, []);
+	useEffect(() => {
+		if (!viewed.current) {
+			viewed.current = true;
+			track("paywall_view");
+		}
+		const onHidden = () => {
+			if (document.visibilityState === "hidden") leave();
+		};
+		window.addEventListener("pagehide", leave);
+		document.addEventListener("visibilitychange", onHidden);
+		return () => {
+			window.removeEventListener("pagehide", leave);
+			document.removeEventListener("visibilitychange", onHidden);
+		};
+	}, [leave]);
+
+	function changeInterval(value: Interval) {
+		if (value === interval) return;
+		setPeriod(value);
+		track("paywall_interval", { interval: value });
+	}
+
+	async function choose(priceId: string, offerName: string) {
+		chose.current = true;
+		track("paywall_plan_click", { offer: offerName, interval });
 		setPending(priceId);
 		try {
 			const { url } = await checkout.mutateAsync({ priceId });
@@ -65,7 +106,7 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 						<button
 							key={value}
 							type="button"
-							onClick={() => setPeriod(value)}
+							onClick={() => changeInterval(value)}
 							className={cn(
 								"rounded-md px-5 py-2 text-sm font-semibold transition",
 								interval === value
@@ -155,7 +196,7 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 							<button
 								type="button"
 								disabled={pending !== null}
-								onClick={() => choose(price.id)}
+								onClick={() => choose(price.id, o.name)}
 								className={cn(
 									"mt-6 h-12 w-full rounded-[10px] text-[15px] font-semibold transition disabled:opacity-60",
 									o.highlighted
@@ -175,6 +216,8 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 				Paiement sécurisé par Whop · TVA incluse · Résiliable à tout moment
 			</p>
 
+			<PaywallFeedback hasChosen={hasChosen} />
+
 			<div className="mt-8 flex flex-col items-center gap-3">
 				{isDev && (
 					<button
@@ -191,11 +234,12 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 				)}
 				<button
 					type="button"
-					onClick={() =>
+					onClick={() => {
+						leave();
 						authClient.signOut({
 							fetchOptions: { onSuccess: () => router.push("/") },
-						})
-					}
+						});
+					}}
 					className="text-muted-foreground text-xs hover:underline"
 				>
 					Se déconnecter
