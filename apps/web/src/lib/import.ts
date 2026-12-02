@@ -44,12 +44,20 @@ export const FIELDS: { field: Field; label: string; required?: boolean }[] = [
 ];
 
 export type Mapping = Partial<Record<Field, number>>;
-export type Format = "mt4" | "mt5" | "ctrader" | "csv";
+export type Format =
+	| "mt4"
+	| "mt5"
+	| "ctrader"
+	| "topstepx"
+	| "topstepx_orders"
+	| "csv";
 
 export const FORMAT_LABEL: Record<Format, string> = {
 	mt4: "Rapport MetaTrader 4",
 	mt5: "Rapport MetaTrader 5",
 	ctrader: "Relevé cTrader",
+	topstepx: "Trades TopstepX",
+	topstepx_orders: "Ordres TopstepX",
 	csv: "Fichier de trades",
 };
 
@@ -160,16 +168,16 @@ const SYNONYMS: [Field | "time" | "price", RegExp][] = [
 	],
 	[
 		"symbol",
-		/^(symbol|symbole|item|instrument|asset|actif|market|marche|pair|paire|ticker)$/,
+		/^(symbol|symbole|item|instrument|asset|actif|market|marche|pair|paire|ticker|contractname|contract|contrat)$/,
 	],
 	["side", /^(type|side|direction|openingdirection|sens|action|buysell)$/],
 	[
 		"openTime",
-		/^(opentime|openingtime|entrytime|opendate|timeopen|dateouverture|heureouverture|ouverture|opened|openedat|entrydate|dateentree|open)$/,
+		/^(opentime|openingtime|entrytime|opendate|timeopen|dateouverture|heureouverture|ouverture|opened|openedat|enteredat|entrydate|dateentree|open)$/,
 	],
 	[
 		"closeTime",
-		/^(closetime|closingtime|exittime|closedate|timeclose|datecloture|heurecloture|cloture|fermeture|closed|closedat|exitdate|datesortie|close)$/,
+		/^(closetime|closingtime|exittime|closedate|timeclose|datecloture|heurecloture|cloture|fermeture|closed|closedat|exitedat|exitdate|datesortie|close)$/,
 	],
 	["time", /^(time|heure|date|datetime|dateheure)$/],
 	[
@@ -336,6 +344,19 @@ export function parseDate(
 	if (ampm === "am" && h === 12) h = 0;
 	if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || sec > 59)
 		return null;
+	// Fuseau écrit après l'heure (« +01:00 », « -0600 », « Z ») : instant exact.
+	const tz = t ? rest.match(/\s(Z|[+-]\d{2}:?\d{2})\s*$/i) : null;
+	if (tz?.[1]) {
+		const z = tz[1].toUpperCase();
+		const offset =
+			z === "Z"
+				? 0
+				: (z.startsWith("-") ? -1 : 1) *
+					(Number(z.slice(1, 3)) * 60 + Number(z.slice(-2)));
+		return {
+			absolute: Date.UTC(y, mo - 1, d, h, mi, sec) - offset * 60000,
+		};
+	}
 	return { parts: { y, m: mo, d, h, mi, s: sec } };
 }
 
@@ -383,8 +404,10 @@ export function toIso(value: DateValue, zone: FileZone) {
 
 export function parseSide(raw: string | undefined): "long" | "short" | null {
 	const s = compact(raw ?? "");
-	if (["buy", "achat", "long", "b", "acheter"].includes(s)) return "long";
-	if (["sell", "vente", "short", "s", "vendre"].includes(s)) return "short";
+	if (["buy", "achat", "long", "b", "acheter", "bid"].includes(s))
+		return "long";
+	if (["sell", "vente", "short", "s", "vendre", "ask"].includes(s))
+		return "short";
 	return null;
 }
 
@@ -471,14 +494,22 @@ export function parseFile(text: string): ParsedFile {
 
 	const labels = header.map(compact);
 	const format: Format =
-		labels.includes("item") && labels.includes("ticket")
-			? "mt4"
-			: labels.includes("position") && labels.includes("s/l")
-				? "mt5"
-				: labels.includes("openingdirection") ||
-						/ctrader/i.test(text.slice(0, 5000))
-					? "ctrader"
-					: "csv";
+		labels.includes("positiondisposition") &&
+		labels.includes("executeprice") &&
+		labels.includes("contractname")
+			? "topstepx_orders"
+			: labels.includes("contractname") &&
+					labels.includes("enteredat") &&
+					labels.includes("exitedat")
+				? "topstepx"
+				: labels.includes("item") && labels.includes("ticket")
+					? "mt4"
+					: labels.includes("position") && labels.includes("s/l")
+						? "mt5"
+						: labels.includes("openingdirection") ||
+								/ctrader/i.test(text.slice(0, 5000))
+							? "ctrader"
+							: "csv";
 
 	// Colonnes de dates : on vérifie qu'elles contiennent bien des dates, sinon on
 	// cherche les colonnes qui en contiennent (première = ouverture, seconde = clôture).
@@ -527,7 +558,11 @@ export function parseFile(text: string): ParsedFile {
 		header,
 		rows,
 		mapping,
-		dateOrder: guessDateOrder(dateValues),
+		// TopstepX (américain) : toujours mois / jour / année.
+		dateOrder:
+			format === "topstepx" || format === "topstepx_orders"
+				? "mdy"
+				: guessDateOrder(dateValues),
 		headerOffset,
 		dealsOnly,
 	};
@@ -557,6 +592,7 @@ export function normalize(
 	zone: FileZone,
 	dateOrder: DateOrder,
 ) {
+	if (file.format === "topstepx_orders") return normalizeTopstepOrders(file);
 	const trades: NormalizedTrade[] = [];
 	const skipped: { line: number; reason: string; preview: string }[] = [];
 	const cell = (row: string[], f: Field) =>
@@ -642,5 +678,219 @@ export function normalize(
 		});
 	};
 	for (const [i, row] of file.rows.entries()) processRow(row, i);
+	return { trades, skipped };
+}
+
+// ---------------------------------------------------------------------------
+// 7. Export « Orders » de TopstepX : une ligne par ordre, pas par trade.
+// On rejoue les ordres exécutés dans l'ordre et on reconstitue chaque trade
+// (de position nulle à position nulle), avec son résultat en dollars.
+
+/** Valeur d'un point en dollars, par contrat à terme (racine du symbole). */
+export const FUTURES_POINT_VALUE: Record<string, number> = {
+	ES: 50,
+	MES: 5,
+	NQ: 20,
+	MNQ: 2,
+	YM: 5,
+	MYM: 0.5,
+	RTY: 50,
+	M2K: 5,
+	NKD: 5,
+	CL: 1000,
+	MCL: 100,
+	NG: 10000,
+	GC: 100,
+	MGC: 10,
+	SI: 5000,
+	HG: 25000,
+	"6E": 125000,
+	M6E: 12500,
+	"6B": 62500,
+	"6J": 12500000,
+	"6A": 100000,
+	"6C": 100000,
+	ZB: 1000,
+	ZN: 1000,
+	ZF: 1000,
+	ZT: 2000,
+	ZC: 50,
+	ZS: 50,
+	ZW: 50,
+	HE: 400,
+	LE: 400,
+	MBT: 0.1,
+	MET: 0.1,
+};
+
+/** « MNQZ6 » → « MNQ » (mois de livraison et année retirés). */
+export function futuresRoot(contract: string) {
+	const m = contract
+		.trim()
+		.toUpperCase()
+		.match(/^([A-Z0-9]+?)([FGHJKMNQUVXZ])(\d{1,2})$/);
+	return m?.[1] ?? contract.trim().toUpperCase();
+}
+
+function normalizeTopstepOrders(file: ParsedFile) {
+	const trades: NormalizedTrade[] = [];
+	const skipped: { line: number; reason: string; preview: string }[] = [];
+	const labels = file.header.map(compact);
+	const col = (name: string) => labels.indexOf(name);
+	const c = {
+		id: col("id"),
+		account: col("accountname"),
+		contract: col("contractname"),
+		status: col("status"),
+		size: col("size"),
+		side: col("side"),
+		filledAt: col("filledat"),
+		price: col("executeprice"),
+	};
+	const preview = (row: string[]) =>
+		[row[c.contract], row[c.side], row[c.size], row[c.filledAt]]
+			.filter(Boolean)
+			.join(" · ");
+
+	type Fill = {
+		line: number;
+		id: string;
+		key: string;
+		contract: string;
+		dir: 1 | -1;
+		qty: number;
+		price: number;
+		at: number;
+	};
+	const fills: Fill[] = [];
+	for (const [i, row] of file.rows.entries()) {
+		const status = compact(row[c.status] ?? "");
+		if (status !== "filled") {
+			skipped.push({
+				line: i + 1,
+				reason:
+					status === "cancelled" || status === "canceled"
+						? "ordre annulé (jamais exécuté)"
+						: `ordre non exécuté (${row[c.status] ?? "?"})`,
+				preview: preview(row),
+			});
+			continue;
+		}
+		const side = parseSide(row[c.side]);
+		const qty = parseNumber(row[c.size]);
+		const price = parseNumber(row[c.price]);
+		const at = parseDate(row[c.filledAt], "mdy");
+		const contract = (row[c.contract] ?? "").trim().toUpperCase();
+		if (!side || !qty || !price || !at || !contract) {
+			skipped.push({
+				line: i + 1,
+				reason: "ordre exécuté illisible (sens, taille, prix ou heure)",
+				preview: preview(row),
+			});
+			continue;
+		}
+		fills.push({
+			line: i + 1,
+			id: (row[c.id] ?? "").trim() || String(i + 1),
+			key: `${row[c.account] ?? ""}|${contract}`,
+			contract,
+			dir: side === "long" ? 1 : -1,
+			qty: Math.abs(qty),
+			price,
+			at: Date.parse(toIso(at, { offsetMinutes: 0 })),
+		});
+	}
+	fills.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+
+	type Open = {
+		dir: 1 | -1;
+		pos: number;
+		avgEntry: number;
+		entered: number;
+		exitQty: number;
+		exitNotional: number;
+		points: number;
+		openedAt: number;
+		firstId: string;
+		lines: number[];
+	};
+	const open = new Map<string, Open>();
+
+	const close = (key: string, o: Open, contract: string, at: number) => {
+		open.delete(key);
+		const pointValue = FUTURES_POINT_VALUE[futuresRoot(contract)];
+		if (pointValue === undefined) {
+			skipped.push({
+				line: o.lines[0] ?? 0,
+				reason: `valeur du point inconnue pour ${contract} : résultat impossible à calculer`,
+				preview: contract,
+			});
+			return;
+		}
+		trades.push({
+			externalId: `topstepx:${key}:${o.firstId}`.slice(0, 120),
+			symbol: contract.slice(0, 30),
+			side: o.dir === 1 ? "long" : "short",
+			openedAt: new Date(o.openedAt).toISOString(),
+			closedAt: new Date(at).toISOString(),
+			quantity: o.entered,
+			entryPrice: Math.round(o.avgEntry * 1e6) / 1e6,
+			exitPrice:
+				o.exitQty > 0
+					? Math.round((o.exitNotional / o.exitQty) * 1e6) / 1e6
+					: null,
+			stopLoss: null,
+			takeProfit: null,
+			grossPnl: round2(o.points * pointValue),
+			// Cet export ne contient pas les commissions : résultat avant frais.
+			fees: 0,
+		});
+	};
+
+	for (const f of fills) {
+		let qty = f.qty;
+		while (qty > 0) {
+			const o = open.get(f.key);
+			if (!o) {
+				open.set(f.key, {
+					dir: f.dir,
+					pos: qty,
+					avgEntry: f.price,
+					entered: qty,
+					exitQty: 0,
+					exitNotional: 0,
+					points: 0,
+					openedAt: f.at,
+					firstId: f.id,
+					lines: [f.line],
+				});
+				qty = 0;
+			} else if (o.dir === f.dir) {
+				// Renforcement : prix d'entrée moyen.
+				o.avgEntry = (o.avgEntry * o.pos + f.price * qty) / (o.pos + qty);
+				o.pos += qty;
+				o.entered += qty;
+				o.lines.push(f.line);
+				qty = 0;
+			} else {
+				// Allègement ou clôture (le surplus éventuel ouvre un trade inverse).
+				const closing = Math.min(qty, o.pos);
+				o.points += (f.price - o.avgEntry) * closing * o.dir;
+				o.exitQty += closing;
+				o.exitNotional += f.price * closing;
+				o.pos -= closing;
+				o.lines.push(f.line);
+				qty -= closing;
+				if (o.pos === 0) close(f.key, o, f.contract, f.at);
+			}
+		}
+	}
+	for (const o of open.values())
+		skipped.push({
+			line: o.lines[0] ?? 0,
+			reason: "position encore ouverte à la fin du fichier",
+			preview: `${o.dir === 1 ? "Achat" : "Vente"} · ${o.pos}`,
+		});
+	trades.sort((a, b) => a.openedAt.localeCompare(b.openedAt));
 	return { trades, skipped };
 }

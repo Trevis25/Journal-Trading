@@ -84,10 +84,10 @@ export default function MentionsLegalesPage() {
 				<p>
 					Les textes, visuels, logos et le code du site sont la propriété de
 					l'éditeur et ne peuvent être reproduits sans autorisation. Les noms de
-					plateformes et de prop firms cités (MetaTrader, cTrader, FTMO,
-					FundedNext, The5ers, FundingPips…) appartiennent à leurs propriétaires
-					respectifs. Ils sont mentionnés pour indiquer une compatibilité, sans
-					partenariat.
+					plateformes et de prop firms cités (MetaTrader, cTrader, TopstepX,
+					Topstep, FTMO, FundedNext, The5ers, FundingPips…) appartiennent à
+					leurs propriétaires respectifs. Ils sont mentionnés pour indiquer une
+					compatibilité, sans partenariat.
 				</p>
 			</section>
 

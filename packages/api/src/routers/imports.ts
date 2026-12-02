@@ -61,7 +61,14 @@ export const importsRouter = router({
 			z.object({
 				accountId: z.uuid(),
 				fileName: z.string().trim().min(1).max(200),
-				format: z.enum(["mt4", "mt5", "ctrader", "csv"]),
+				format: z.enum([
+					"mt4",
+					"mt5",
+					"ctrader",
+					"topstepx",
+					"topstepx_orders",
+					"csv",
+				]),
 				trades: z.array(importedTrade).min(1).max(MAX_TRADES),
 			}),
 		)

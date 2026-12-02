@@ -20,9 +20,10 @@ const at = (i: number, delay = 0) =>
 	({ "--i": i, "--delay": `${delay}ms` }) as React.CSSProperties;
 
 // Prop firms vérifiées le 2 déc. 2026 : MetaTrader et/ou cTrader proposés hors
-// États-Unis. Revérifier avant chaque mise en ligne (les plateformes changent).
-const PLATFORMS = ["MetaTrader 4", "MetaTrader 5", "cTrader"];
-const PROP_FIRMS = ["FTMO", "FundedNext", "The5ers", "FundingPips"];
+// États-Unis ; Topstep via les exports TopstepX (Trades et Orders), testés sur un
+// vrai fichier. Revérifier avant chaque mise en ligne (les plateformes changent).
+const PLATFORMS = ["MetaTrader 4", "MetaTrader 5", "cTrader", "TopstepX"];
+const PROP_FIRMS = ["Topstep", "FTMO", "FundedNext", "The5ers", "FundingPips"];
 
 /** Bandeau « Fonctionne avec tes comptes », sous la démo. */
 function Compatibility() {
@@ -61,8 +62,8 @@ function Compatibility() {
 				</li>
 			</ul>
 			<p className="text-muted-foreground mt-3 text-xs">
-				Comptes de prop firm sur MetaTrader ou cTrader. Marques citées à titre
-				indicatif, sans partenariat.
+				Comptes de prop firm sur MetaTrader, cTrader ou TopstepX. Marques citées
+				à titre indicatif, sans partenariat.
 			</p>
 		</div>
 	);
@@ -132,8 +133,8 @@ export default function LandingPage() {
 						className="fade-in text-muted-foreground mt-4 text-[13px]"
 						style={at(0, 1000)}
 					>
-						Compatible avec tes comptes MetaTrader, cTrader et prop firm · Pas
-						un conseil en investissement
+						Compatible avec tes comptes MetaTrader, cTrader, TopstepX et prop
+						firm · Pas un conseil en investissement
 					</p>
 				</div>
 
@@ -262,8 +263,9 @@ export default function LandingPage() {
 								Import en quelques secondes
 							</h3>
 							<p className="text-foreground/70 mt-1.5 text-sm leading-relaxed">
-								Relevé MetaTrader 4 ou 5, cTrader ou fichier CSV, comptes de
-								prop firm compris. Réimporte quand tu veux, sans doublon.
+								Relevé MetaTrader 4 ou 5, cTrader, export TopstepX ou fichier
+								CSV, comptes de prop firm compris. Réimporte quand tu veux, sans
+								doublon.
 							</p>
 						</div>
 					</div>

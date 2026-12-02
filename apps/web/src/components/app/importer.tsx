@@ -118,6 +118,13 @@ const HOW_TO: { title: string; steps: string[] }[] = [
 		],
 	},
 	{
+		title: "Topstep (TopstepX)",
+		steps: [
+			"En bas de TopstepX, ouvre l'onglet « Trades » (ou « Orders ») du compte voulu.",
+			"Clique sur le bouton d'export en bas à gauche du module, puis dépose le fichier ici tel quel, sans l'ouvrir dans Excel.",
+		],
+	},
+	{
 		title: "Compte de prop firm (FTMO, FundedNext…)",
 		steps: [
 			"Ouvre ton compte sur MetaTrader ou cTrader, avec les identifiants envoyés par la prop firm.",
@@ -190,7 +197,10 @@ export function Importer() {
 			const missing = FIELDS.some(
 				(f) => f.required && p.mapping[f.field] === undefined,
 			);
-			setShowMapping(missing || p.format === "csv");
+			// Ordres TopstepX : les trades sont reconstitués, pas de colonnes à associer.
+			setShowMapping(
+				p.format !== "topstepx_orders" && (missing || p.format === "csv"),
+			);
 		} catch (e) {
 			setError(
 				e instanceof ImportError
@@ -207,11 +217,14 @@ export function Importer() {
 			parsed && zone ? normalize(parsed, mapping, zone.zone, dateOrder) : null,
 		[parsed, mapping, zone, dateOrder],
 	);
-	const missingRequired = FIELDS.filter(
-		(f) => f.required && mapping[f.field] === undefined,
-	);
+	const isOrders = parsed?.format === "topstepx_orders";
+	const missingRequired = isOrders
+		? []
+		: FIELDS.filter((f) => f.required && mapping[f.field] === undefined);
 	const missingProfit =
-		mapping.profit === undefined && mapping.netProfit === undefined;
+		!isOrders &&
+		mapping.profit === undefined &&
+		mapping.netProfit === undefined;
 
 	const trades = normalized?.trades ?? [];
 	const currency = chosen?.currency ?? "USD";
@@ -399,17 +412,33 @@ export function Importer() {
 									</p>
 									<p className="font-bold">{FORMAT_LABEL[parsed.format]}</p>
 								</div>
-								<button
-									type="button"
-									className={cn(buttonGhost, "h-8")}
-									aria-expanded={showMapping}
-									onClick={() => setShowMapping((s) => !s)}
-								>
-									{showMapping
-										? "Masquer les colonnes"
-										: "Vérifier les colonnes"}
-								</button>
+								{!isOrders && (
+									<button
+										type="button"
+										className={cn(buttonGhost, "h-8")}
+										aria-expanded={showMapping}
+										onClick={() => setShowMapping((s) => !s)}
+									>
+										{showMapping
+											? "Masquer les colonnes"
+											: "Vérifier les colonnes"}
+									</button>
+								)}
 							</div>
+
+							{isOrders && (
+								<p className="border-primary/30 bg-primary/10 rounded-lg border px-3 py-2.5 text-sm leading-relaxed">
+									Ce fichier liste tes ordres un par un. Chaque trade est
+									reconstitué de l'ouverture à la clôture de la position, et son
+									résultat est calculé avec la valeur du point du contrat (2 $
+									pour le MNQ, 20 $ pour le NQ…).{" "}
+									<span className="text-muted-foreground">
+										Les commissions ne figurent pas dans cet export : les
+										résultats sont avant frais. Pour les avoir, exporte plutôt
+										l'onglet « Trades » de TopstepX.
+									</span>
+								</p>
+							)}
 
 							{showMapping && (
 								<div className="space-y-3">
@@ -458,7 +487,12 @@ export function Importer() {
 								</div>
 							)}
 
-							<div className="grid gap-4 sm:grid-cols-2">
+							<div
+								className={cn(
+									"grid gap-4 sm:grid-cols-2",
+									isOrders && "hidden",
+								)}
+							>
 								<Field
 									label="Fuseau horaire des heures du fichier"
 									htmlFor="imp-zone"
