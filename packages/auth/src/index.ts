@@ -30,6 +30,9 @@ export function createAuth(
 						google: {
 							clientId: env.GOOGLE_CLIENT_ID,
 							clientSecret: env.GOOGLE_CLIENT_SECRET,
+							// Toujours proposer le choix du compte : sans ça, Google reprend
+							// d'office le dernier compte utilisé et on ne peut plus en changer.
+							prompt: "select_account",
 						},
 					}
 				: {},

@@ -18,11 +18,26 @@ const schema = z.object({
 
 type Mode = "signup" | "signin";
 
+/** Message affiché au retour de Google, selon le code d'erreur renvoyé par le serveur. */
+function googleErrorMessage(code: string) {
+	if (code === "account_not_linked")
+		return "Un compte existe déjà avec cette adresse e-mail. Connecte-toi avec ton e-mail et ton mot de passe.";
+	if (code === "access_denied") return "Connexion avec Google annulée.";
+	return "La connexion avec Google n'a pas abouti. Réessaie, ou utilise ton e-mail.";
+}
+
 /**
  * Inscription et connexion. Objectif : un compte créé en moins de 30 secondes.
  * Google d'abord, sinon e-mail + mot de passe (le nom est déduit de l'e-mail).
  */
-export default function AuthForm({ initialMode }: { initialMode: Mode }) {
+export default function AuthForm({
+	initialMode,
+	googleError,
+}: {
+	initialMode: Mode;
+	/** Code d'erreur au retour de Google (paramètre « error » de l'adresse). */
+	googleError?: string;
+}) {
 	const router = useRouter();
 	const [mode, setMode] = useState<Mode>(initialMode);
 	const [email, setEmail] = useState("");
@@ -83,7 +98,16 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
 					: "Connecte-toi pour retrouver ton journal."}
 			</p>
 
-			<GoogleButton className="mt-6 w-full" />
+			{googleError && (
+				<p
+					role="alert"
+					className="border-loss-fill/40 bg-loss-fill/10 text-foreground mt-5 rounded-lg border px-3 py-2.5 text-sm"
+				>
+					{googleErrorMessage(googleError)}
+				</p>
+			)}
+
+			<GoogleButton className="mt-5 w-full" />
 
 			<div className="text-muted-foreground my-5 flex items-center gap-3 text-xs">
 				<span className="bg-border h-px flex-1" />

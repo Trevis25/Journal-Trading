@@ -10,8 +10,13 @@ export const metadata: Metadata = {
 export default async function LoginPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ mode?: string }>;
+	searchParams: Promise<{ mode?: string; error?: string }>;
 }) {
-	const { mode } = await searchParams;
-	return <AuthForm initialMode={mode === "signin" ? "signin" : "signup"} />;
+	const { mode, error } = await searchParams;
+	return (
+		<AuthForm
+			initialMode={mode === "signin" ? "signin" : "signup"}
+			googleError={error}
+		/>
+	);
 }

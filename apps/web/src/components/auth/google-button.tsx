@@ -45,9 +45,15 @@ export function GoogleButton({
 			disabled={loading}
 			onClick={async () => {
 				setLoading(true);
+				const origin = window.location.origin;
 				const { error } = await authClient.signIn.social({
 					provider: "google",
-					callbackURL: `${window.location.origin}/dashboard`,
+					// Compte existant → l'espace connecté redirige vers la bonne étape.
+					callbackURL: `${origin}/dashboard`,
+					// Nouveau compte → questions d'onboarding, comme l'inscription par e-mail.
+					newUserCallbackURL: `${origin}/onboarding`,
+					// Refus ou erreur → retour sur la connexion, avec un message clair.
+					errorCallbackURL: `${origin}/login?mode=signin`,
 				});
 				if (error) {
 					setLoading(false);
