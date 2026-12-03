@@ -97,6 +97,7 @@ export function TradeList() {
 		emotion: params.get("emotion") ?? "",
 		score: params.get("score") ?? "",
 		erreur: params.get("erreur") ?? "",
+		strategie: params.get("strategie") ?? "",
 		symbole: params.get("symbole") ?? "",
 		du: params.get("du") ?? "",
 		au: params.get("au") ?? "",
@@ -159,6 +160,10 @@ export function TradeList() {
 		select: (list) => list.filter((m) => m.uses > 0),
 	});
 	const mistakeFilter = filters.erreur.slice(0, 40);
+	const setups = useQuery(trpc.setups.options.queryOptions());
+	const setupFilter = setups.data?.some((s) => s.id === filters.strategie)
+		? filters.strategie
+		: "";
 
 	const trades = useQuery({
 		...trpc.trades.list.queryOptions({
@@ -169,6 +174,7 @@ export function TradeList() {
 			emotion: emotionFilter || undefined,
 			score: scoreFilter || undefined,
 			mistake: mistakeFilter || undefined,
+			setupId: setupFilter || undefined,
 			symbol: filters.symbole || undefined,
 			from: isDay(filters.du) ? filters.du : undefined,
 			to: isDay(filters.au) ? filters.au : undefined,
@@ -185,6 +191,7 @@ export function TradeList() {
 		filters.emotion ||
 		filters.score ||
 		filters.erreur ||
+		filters.strategie ||
 		filters.symbole ||
 		filters.du ||
 		filters.au
@@ -309,6 +316,22 @@ export function TradeList() {
 						</option>
 					))}
 				</select>
+				{!!setups.data?.length && (
+					<select
+						aria-label="Stratégie"
+						className={select}
+						value={setupFilter}
+						onChange={(e) => setFilter("strategie", e.target.value)}
+					>
+						<option value="">Toutes les stratégies</option>
+						{setups.data.map((s) => (
+							<option key={s.id} value={s.id}>
+								{s.name}
+								{s.archived ? " (archivée)" : ""}
+							</option>
+						))}
+					</select>
+				)}
 				{(!!mistakes.data?.length || !!mistakeFilter) && (
 					<select
 						aria-label="Erreur"
@@ -490,6 +513,11 @@ export function TradeList() {
 												/>
 											)}
 											<MistakesBadge mistakes={t.mistakes} />
+											{t.setupName && (
+												<span className="text-muted-foreground max-w-32 truncate text-xs">
+													{t.setupName}
+												</span>
+											)}
 										</div>
 									</td>
 									{multiAccount && (
@@ -545,6 +573,7 @@ export function TradeList() {
 											{t.emotionBefore &&
 												` · ${EMOTION_BEFORE_INFO[t.emotionBefore].label}`}
 											{multiAccount && ` · ${t.accountName}`}
+											{t.setupName && ` · ${t.setupName}`}
 										</p>
 									</div>
 									<div className="text-right text-sm font-semibold tabular-nums">

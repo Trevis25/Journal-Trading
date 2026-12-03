@@ -113,6 +113,8 @@ export const setup = pgTable(
 			.$type<{ id: string; label: string }[]>()
 			.default([])
 			.notNull(),
+		/** Archivée : n'est plus proposée à la saisie, ses statistiques restent. */
+		archivedAt: timestamp("archived_at", { withTimezone: true }),
 		...timestamps(),
 	},
 	(t) => [index("setup_user_idx").on(t.userId)],

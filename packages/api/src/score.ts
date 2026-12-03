@@ -151,6 +151,8 @@ export type ScoreInput = {
 	exitAsPlanned: boolean | null;
 	rMultiple: number | null;
 	rTarget: number | null;
+	/** Règles de la stratégie choisie : combien sont cochées. Null : pas de stratégie, ou sans règle. */
+	setupRules?: { total: number; followed: number } | null;
 };
 
 type Part = "discipline" | "psychology" | "execution";
@@ -188,6 +190,12 @@ function rPoints(r: number | null, target: number | null) {
 	return 0; // perte laissée filer au-delà du stop
 }
 
+/** Points des règles de la stratégie (sur 10), au prorata des règles cochées. */
+function setupPoints(rules: { total: number; followed: number } | null) {
+	if (!rules || rules.total <= 0) return null;
+	return (10 * Math.min(rules.followed, rules.total)) / rules.total;
+}
+
 export function scoreTrade(input: ScoreInput) {
 	const emotion = input.emotionBefore
 		? EMOTION_BEFORE_INFO[input.emotionBefore]
@@ -214,7 +222,13 @@ export function scoreTrade(input: ScoreInput) {
 			max: 10,
 			points: yesNo(input.sizeRespected, 10),
 		},
-		// Les règles du setup (10 points) arriveront avec les setups.
+		{
+			key: "setup",
+			part: "discipline",
+			label: "Règles de la stratégie",
+			max: 10,
+			points: setupPoints(input.setupRules ?? null),
+		},
 		{
 			key: "emotion",
 			part: "psychology",

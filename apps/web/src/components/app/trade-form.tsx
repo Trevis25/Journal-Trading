@@ -26,6 +26,7 @@ import {
 	type Account,
 	ASSET_CLASSES,
 	browserTimezone,
+	type SetupOption,
 	SIDES,
 	storage,
 	type TradeDetail,
@@ -46,6 +47,7 @@ import {
 } from "./checkin";
 import { MistakesPicker } from "./mistakes";
 import { RulesToday } from "./rules-today";
+import { SetupPicker } from "./setup-picker";
 import {
 	buttonDanger,
 	buttonPrimary,
@@ -87,6 +89,9 @@ type Form = {
 	sizeRespected: boolean | null;
 	exitAsPlanned: boolean | null;
 	mistakes: string[];
+	/** "" : pas de stratégie. */
+	setupId: string;
+	rulesFollowed: string[];
 };
 
 const EMPTY_CHECKIN = {
@@ -139,6 +144,8 @@ function emptyForm(accountId: string): Form {
 		notes: "",
 		...EMPTY_CHECKIN,
 		mistakes: [],
+		setupId: "",
+		rulesFollowed: [],
 	};
 }
 
@@ -168,6 +175,8 @@ function fromTrade(t: TradeDetail): Form {
 		sizeRespected: t.sizeRespected,
 		exitAsPlanned: t.exitAsPlanned,
 		mistakes: t.mistakes,
+		setupId: t.setupId ?? "",
+		rulesFollowed: t.rulesFollowed,
 	};
 }
 
@@ -178,7 +187,7 @@ const priceOf = (s: string) => {
 };
 
 /** Mêmes calculs que le serveur (packages/api/src/score.ts), affichés pendant la saisie. */
-function liveScore(f: Form) {
+function liveScore(f: Form, setup: SetupOption | undefined) {
 	const closed = f.status === "closed";
 	const entry = priceOf(f.entryPrice);
 	const stop = priceOf(f.stopLoss);
@@ -193,6 +202,13 @@ function liveScore(f: Form) {
 		exitAsPlanned: f.exitAsPlanned,
 		rMultiple: r,
 		rTarget: computeRTarget(f.side, entry, priceOf(f.takeProfit), stop),
+		setupRules: setup?.rules.length
+			? {
+					total: setup.rules.length,
+					followed: setup.rules.filter((r) => f.rulesFollowed.includes(r.id))
+						.length,
+				}
+			: null,
 	});
 	return { r, score };
 }
@@ -277,6 +293,7 @@ function TradeFormInner({
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const symbols = useQuery(trpc.trades.symbols.queryOptions());
+	const setups = useQuery(trpc.setups.options.queryOptions());
 	const create = useMutation(trpc.trades.create.mutationOptions());
 	const update = useMutation(trpc.trades.update.mutationOptions());
 	const remove = useMutation(trpc.trades.remove.mutationOptions());
@@ -322,7 +339,8 @@ function TradeFormInner({
 		gross === null
 			? null
 			: gross - (fees === null || Number.isNaN(fees) ? 0 : fees);
-	const { r, score } = liveScore(form);
+	const setup = setups.data?.find((s) => s.id === form.setupId);
+	const { r, score } = liveScore(form, setup);
 	const stopFromPrice =
 		form.stopPlaced === null && priceOf(form.stopLoss) !== null;
 
@@ -406,6 +424,8 @@ function TradeFormInner({
 			sizeRespected: form.sizeRespected,
 			exitAsPlanned: closed ? form.exitAsPlanned : null,
 			mistakes: form.mistakes,
+			setupId: form.setupId || null,
+			rulesFollowed: form.setupId ? form.rulesFollowed : [],
 		};
 	}
 
@@ -469,6 +489,7 @@ function TradeFormInner({
 					...emptyForm(form.accountId),
 					side: form.side,
 					assetClass: form.assetClass,
+					setupId: form.setupId,
 				});
 				setErrors({});
 				symbolRef.current?.focus();
@@ -717,6 +738,31 @@ function TradeFormInner({
 							</div>
 						)}
 					</section>
+
+					{/* Stratégie : ses règles cochées comptent dans la discipline */}
+					{setups.isSuccess && (
+						<section className={cn(card, "space-y-4 p-5 sm:p-6")}>
+							<div>
+								<h2 className="font-bold">
+									Stratégie{" "}
+									<span className="text-muted-foreground text-sm font-normal">
+										(facultatif)
+									</span>
+								</h2>
+								{setups.data.length > 0 && (
+									<p className="text-muted-foreground text-sm">
+										Coche les règles de ton setup que tu as vraiment respectées.
+									</p>
+								)}
+							</div>
+							<SetupPicker
+								options={setups.data}
+								setupId={form.setupId}
+								rulesFollowed={form.rulesFollowed}
+								onChange={(next) => setForm((f) => ({ ...f, ...next }))}
+							/>
+						</section>
+					)}
 
 					{/* Check-in émotionnel : c'est lui qui calcule le score */}
 					<section className={cn(card, "space-y-5 p-5 sm:p-6")}>

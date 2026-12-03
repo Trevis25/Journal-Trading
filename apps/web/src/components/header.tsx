@@ -4,6 +4,7 @@ import { cn } from "@journal-trading/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Activity,
+	Crosshair,
 	LayoutDashboard,
 	List,
 	LogOut,
@@ -30,6 +31,7 @@ const NAV: { href: Route; label: string; icon: typeof List }[] = [
 	{ href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
 	{ href: "/journal", label: "Journal", icon: NotebookPen },
 	{ href: "/trades", label: "Trades", icon: List },
+	{ href: "/strategies", label: "Stratégies", icon: Crosshair },
 	{ href: "/emotions", label: "Coût des émotions", icon: Activity },
 	{ href: "/regles", label: "Règles", icon: ShieldCheck },
 	{ href: "/comptes", label: "Comptes", icon: Wallet },

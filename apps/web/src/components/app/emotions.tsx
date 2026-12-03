@@ -28,7 +28,7 @@ const WEEKDAYS = [
 	"Dimanche",
 ];
 
-type Row = {
+export type PnlBarRow = {
 	key: string;
 	label: string;
 	tag?: string;
@@ -44,7 +44,13 @@ type Row = {
  * Résultat net par catégorie, en barres horizontales de part et d'autre de zéro.
  * Chaque montant est écrit en entier : la couleur ne fait que l'appuyer.
  */
-function PnlBars({ rows, currency }: { rows: Row[]; currency: string }) {
+export function PnlBars({
+	rows,
+	currency,
+}: {
+	rows: PnlBarRow[];
+	currency: string;
+}) {
 	const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.pnl)));
 	return (
 		<ul className="divide-border divide-y">

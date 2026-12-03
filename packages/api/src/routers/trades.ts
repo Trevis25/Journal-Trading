@@ -1,5 +1,6 @@
 import {
 	assetClass,
+	setup,
 	tag,
 	trade,
 	tradeAttachment,
@@ -30,6 +31,12 @@ import {
 	EMOTIONS_BEFORE,
 	scoreTrade,
 } from "../score";
+import {
+	followedOf,
+	ownedSetup,
+	rulesFollowedInput,
+	type SetupRule,
+} from "../setups";
 import {
 	CURRENCIES,
 	escapeLike,
@@ -93,6 +100,9 @@ const tradeInput = z
 		exitAsPlanned: z.boolean().nullable().default(null),
 		/** Erreurs commises (« Stop déplacé »…), créées à la volée si nouvelles. */
 		mistakes: mistakesInput,
+		/** Stratégie suivie, et ses règles cochées (identifiants). */
+		setupId: z.uuid().nullable().default(null),
+		rulesFollowed: rulesFollowedInput,
 		/** Fuseau du trader : sert à vérifier ses règles (« pas plus de 3 trades par jour »). */
 		tz: timezone.optional(),
 	})
@@ -131,8 +141,14 @@ type ScoreSource = {
 	exitAsPlanned: boolean | null;
 };
 
-/** Score d'un trade (enregistré ou en cours d'enregistrement). */
-function scoreOf(t: ScoreSource) {
+/**
+ * Score d'un trade (enregistré ou en cours d'enregistrement).
+ * @param setupRules règles de sa stratégie cochées, ou null sans stratégie
+ */
+export function scoreOf(
+	t: ScoreSource,
+	setupRules: { total: number; followed: number } | null = null,
+) {
 	return scoreTrade({
 		closed: t.status === "closed",
 		emotionBefore: t.emotionBefore,
@@ -143,10 +159,12 @@ function scoreOf(t: ScoreSource) {
 		exitAsPlanned: t.exitAsPlanned,
 		rMultiple: t.rMultiple,
 		rTarget: computeRTarget(t.side, t.entryPrice, t.takeProfit, t.stopLoss),
+		setupRules,
 	});
 }
 
-function toRow(input: TradeInput) {
+/** @param rules règles de la stratégie choisie (null : pas de stratégie) */
+function toRow(input: TradeInput, rules: SetupRule[] | null) {
 	const closed = input.status === "closed";
 	const r = closed
 		? computeR(input.side, input.entryPrice, input.exitPrice, input.stopLoss)
@@ -154,7 +172,8 @@ function toRow(input: TradeInput) {
 	// Un stop renseigné vaut « stop placé », sauf réponse contraire.
 	const stopPlaced =
 		input.stopPlaced ?? (input.stopLoss !== null ? true : null);
-	const score = scoreOf({ ...input, rMultiple: r, stopPlaced });
+	const followed = followedOf(rules, input.rulesFollowed);
+	const score = scoreOf({ ...input, rMultiple: r, stopPlaced }, followed.score);
 	return {
 		accountId: input.accountId,
 		symbol: input.symbol,
@@ -179,6 +198,8 @@ function toRow(input: TradeInput) {
 		stopPlaced,
 		sizeRespected: input.sizeRespected,
 		exitAsPlanned: input.exitAsPlanned,
+		setupId: rules ? input.setupId : null,
+		rulesFollowed: followed.ids,
 		score: score.total,
 		scoreDiscipline: score.parts.discipline?.score ?? null,
 		scorePsychology: score.parts.psychology?.score ?? null,
@@ -205,6 +226,21 @@ export async function assertOwnAccount(
 	}
 }
 
+/** Règles de la stratégie choisie, après avoir vérifié qu'elle est au trader. */
+async function setupRulesFor(
+	ctx: Context & { session: NonNullable<Context["session"]> },
+	setupId: string | null,
+) {
+	if (!setupId) return null;
+	const owned = await ownedSetup(ctx.db, ctx.session.user.id, setupId);
+	if (!owned)
+		throw new TRPCError({
+			code: "NOT_FOUND",
+			message: "Stratégie introuvable.",
+		});
+	return owned.rules;
+}
+
 const byId = z.object({ id: z.uuid() });
 
 const notFound = () =>
@@ -226,6 +262,8 @@ const listInput = z.object({
 	score: z.enum(["low", "mid", "high", "none"]).optional(),
 	/** Trades marqués de cette erreur. */
 	mistake: mistakeName.optional(),
+	/** Trades de cette stratégie. */
+	setupId: z.uuid().optional(),
 	/** Bornes incluses, en jours de l'utilisateur (AAAA-MM-JJ). */
 	from: z.iso.date().optional(),
 	to: z.iso.date().optional(),
@@ -282,6 +320,7 @@ export const tradesRouter = router({
 			input.symbol
 				? ilike(trade.symbol, `%${escapeLike(input.symbol)}%`)
 				: undefined,
+			input.setupId ? eq(trade.setupId, input.setupId) : undefined,
 			input.mistake
 				? sql`exists (select 1 from ${tradeTag} inner join ${tag} on ${tag.id} = ${tradeTag.tagId} where ${tradeTag.tradeId} = ${trade.id} and ${tag.name} = ${input.mistake})`
 				: undefined,
@@ -312,9 +351,11 @@ export const tradesRouter = router({
 					accountId: tradingAccount.id,
 					accountName: tradingAccount.name,
 					currency: tradingAccount.currency,
+					setupName: setup.name,
 				})
 				.from(trade)
 				.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
+				.leftJoin(setup, eq(trade.setupId, setup.id))
 				.where(where)
 				.orderBy(desc(tradeMoment), desc(trade.createdAt))
 				.limit(input.pageSize)
@@ -380,10 +421,12 @@ export const tradesRouter = router({
 				and(eq(trade.id, input.id), eq(trade.userId, ctx.session.user.id)),
 			);
 		if (!t) throw notFound();
-		const [captures, mistakes] = await Promise.all([
+		const [captures, mistakes, owned] = await Promise.all([
 			listCaptures(ctx.db, t.id),
 			mistakesOf(ctx.db, [t.id]),
+			t.setupId ? ownedSetup(ctx.db, ctx.session.user.id, t.setupId) : null,
 		]);
+		const followed = followedOf(owned?.rules ?? null, t.rulesFollowed);
 		const fees = Number(t.fees);
 		const pnl = num(t.pnl);
 		const prices = {
@@ -420,8 +463,10 @@ export const tradesRouter = router({
 			stopPlaced: t.stopPlaced,
 			sizeRespected: t.sizeRespected,
 			exitAsPlanned: t.exitAsPlanned,
+			setupId: owned ? t.setupId : null,
+			rulesFollowed: followed.ids,
 			/** Détail du score, critère par critère. */
-			score: scoreOf({ ...t, ...prices }),
+			score: scoreOf({ ...t, ...prices }, followed.score),
 			/** Captures d'écran, servies par /api/captures/:id. */
 			captures,
 			mistakes: mistakes.get(t.id) ?? [],
@@ -482,7 +527,7 @@ export const tradesRouter = router({
 	create: paidProcedure.input(tradeInput).mutation(async ({ ctx, input }) => {
 		await assertOwnAccount(ctx, input.accountId);
 		const userId = ctx.session.user.id;
-		const values = toRow(input);
+		const values = toRow(input, await setupRulesFor(ctx, input.setupId));
 		const [row] = await ctx.db
 			.insert(trade)
 			.values({ userId, ...values })
@@ -508,7 +553,7 @@ export const tradesRouter = router({
 		.mutation(async ({ ctx, input }) => {
 			await assertOwnAccount(ctx, input.accountId);
 			const userId = ctx.session.user.id;
-			const values = toRow(input);
+			const values = toRow(input, await setupRulesFor(ctx, input.setupId));
 			const [row] = await ctx.db
 				.update(trade)
 				.set(values)

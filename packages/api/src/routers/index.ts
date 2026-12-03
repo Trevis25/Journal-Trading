@@ -8,6 +8,7 @@ import { journalRouter } from "./journal";
 import { notificationsRouter } from "./notifications";
 import { onboardingRouter } from "./onboarding";
 import { rulesRouter } from "./rules";
+import { setupsRouter } from "./setups";
 import { statsRouter } from "./stats";
 import { tradesRouter } from "./trades";
 
@@ -27,6 +28,7 @@ export const appRouter = router({
 	journal: journalRouter,
 	imports: importsRouter,
 	rules: rulesRouter,
-	// À venir : setups, bilan hebdomadaire…
+	setups: setupsRouter,
+	// À venir : bilan hebdomadaire…
 });
 export type AppRouter = typeof appRouter;
