@@ -470,7 +470,9 @@ export function parseFile(text: string): ParsedFile {
 		const row = all[i] ?? [];
 		const filled = new Set(row.filter((c) => c !== ""));
 		if (filled.size === 0) continue;
-		if (rows.length > 0 && filled.size === 1 && row.length > 2) break;
+		// Titre de section (« Orders », « Open Trades: »…) : texte seul en première
+		// colonne. Les commentaires d'ordre de MetaTrader 4, eux, sont en fin de ligne.
+		if (rows.length > 0 && filled.size === 1 && row.length > 2 && row[0]) break;
 		if (headerScore(row) > 0) break;
 		// Lignes de total ou de sous-titre : trop courtes pour être un trade.
 		if (filled.size <= 3) continue;
