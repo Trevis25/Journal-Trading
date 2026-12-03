@@ -18,7 +18,7 @@ const PAD_RIGHT = 12;
 const TOOLTIP_W = 184;
 
 /** Graduations « rondes » couvrant [min, max]. */
-function niceTicks(dataMin: number, dataMax: number, count = 4) {
+export function niceTicks(dataMin: number, dataMax: number, count = 4) {
 	// Série plate : on ouvre un peu l'échelle autour de la valeur.
 	const pad = dataMin === dataMax ? Math.abs(dataMin) || 100 : 0;
 	const min = dataMin - pad;

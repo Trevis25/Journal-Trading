@@ -30,7 +30,7 @@ import {
 	type Scope,
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
-
+import { InsightsPreview } from "../analyses";
 import { ScoreBadge, scoreTone } from "../checkin";
 import { PropTracker } from "../prop-tracker";
 import { ScopeFilters, useScopeAndPeriod } from "../scope-filters";
@@ -151,6 +151,8 @@ export function Dashboard() {
 					<Kpis stats={s} currency={currency} />
 					{/* Challenges et comptes financés : la marge avant chaque règle */}
 					<PropTracker scope={selected.scope} />
+					{/* Les pièges qui ressortent de l'historique (page Analyses) */}
+					<InsightsPreview scope={selected.scope} period={period} tz={tz} />
 					<div
 						className="stagger flex flex-wrap gap-3"
 						style={{ "--base": "300ms" } as React.CSSProperties}

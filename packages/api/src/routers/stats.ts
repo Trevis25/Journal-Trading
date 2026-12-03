@@ -1,4 +1,5 @@
 import {
+	setup,
 	tag,
 	trade,
 	tradeTag,
@@ -8,6 +9,8 @@ import { and, asc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { paidProcedure, router } from "../index";
+import { buildWhatIf, detectPatterns, type InsightTrade } from "../insights";
+import { evaluateRules } from "../rules";
 import { computeEmotionStats, computeStats } from "../stats";
 import {
 	round2,
@@ -17,6 +20,7 @@ import {
 	tradeDay,
 	tradeMoment,
 } from "../trading";
+import { loadRules, loadRuleTrades } from "./rules";
 
 const PERIODS = ["30d", "90d", "ytd", "all"] as const;
 
@@ -166,5 +170,110 @@ export const statsRouter = router({
 			return computeEmotionStats(
 				rows.map((r) => ({ ...r, mistakes: mistakes.get(r.id) })),
 			);
+		}),
+
+	/**
+	 * Analyses : schémas qui ressortent des trades, et scénarios « Et si… ».
+	 * `summary` (tableau de bord) : les schémas seulement.
+	 */
+	insights: paidProcedure
+		.input(
+			z.object({
+				scope,
+				tz: timezone,
+				period: z.enum(PERIODS),
+				summary: z.boolean().default(false),
+			}),
+		)
+		.query(async ({ ctx, input }) => {
+			const userId = ctx.session.user.id;
+			const day = tradeDay(input.tz);
+			const since = periodStart(input.period, input.tz);
+			const where = and(
+				scopeWhere(userId, input.scope),
+				closed,
+				since ? sql`${day} >= ${since}` : undefined,
+			);
+			const [rows, tagged, rules] = await Promise.all([
+				ctx.db
+					.select({
+						id: trade.id,
+						day: sql<string>`${day}::text`,
+						openedAt: trade.openedAt,
+						closedAt: trade.closedAt,
+						hour: sql<number>`extract(hour from ${trade.openedAt} at time zone ${input.tz})::int`,
+						weekday: sql<number>`extract(isodow from ${day})::int`,
+						pnl: sql<number>`${trade.pnl}::float8`,
+						quantity: sql<number | null>`${trade.quantity}::float8`,
+						symbol: trade.symbol,
+						emotionBefore: trade.emotionBefore,
+						followedPlan: trade.followedPlan,
+						stopPlaced: trade.stopPlaced,
+						sizeRespected: trade.sizeRespected,
+						rulesFollowed: trade.rulesFollowed,
+						setupRules: setup.rules,
+						currency: tradingAccount.currency,
+					})
+					.from(trade)
+					.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
+					.leftJoin(setup, eq(trade.setupId, setup.id))
+					.where(where),
+				ctx.db
+					.select({ tradeId: trade.id, name: tag.name })
+					.from(trade)
+					.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
+					.innerJoin(tradeTag, eq(tradeTag.tradeId, trade.id))
+					.innerJoin(tag, eq(tag.id, tradeTag.tagId))
+					.where(where),
+				input.summary
+					? Promise.resolve([])
+					: loadRules(ctx.db, userId).then((list) =>
+							list.filter((r) => r.rule.active).map((r) => r.rule),
+						),
+			]);
+
+			// Trades qui enfreignent une règle active, sur tout l'historique.
+			const broken = new Set<string>();
+			if (rules.length) {
+				const all = await loadRuleTrades(ctx.db, userId);
+				for (const v of evaluateRules(rules, all, input.tz))
+					broken.add(v.tradeId);
+			}
+			const mistakes = new Map<string, string[]>();
+			for (const t of tagged)
+				mistakes.set(t.tradeId, [...(mistakes.get(t.tradeId) ?? []), t.name]);
+
+			const trades: InsightTrade[] = rows.map((r) => {
+				const followed = new Set(r.rulesFollowed);
+				return {
+					id: r.id,
+					day: r.day,
+					openedAt: r.openedAt.getTime(),
+					closedAt: r.closedAt?.getTime() ?? null,
+					hour: r.hour,
+					weekday: r.weekday,
+					pnl: r.pnl,
+					quantity: r.quantity,
+					symbol: r.symbol,
+					emotionBefore: r.emotionBefore,
+					followedPlan: r.followedPlan,
+					stopPlaced: r.stopPlaced,
+					sizeRespected: r.sizeRespected,
+					mistakes: mistakes.get(r.id) ?? [],
+					skippedSetupRule:
+						!!r.setupRules?.length &&
+						!r.setupRules.every((x) => followed.has(x.id)),
+					brokeRule: broken.has(r.id),
+				};
+			});
+			const currency =
+				rows[0]?.currency ??
+				("currency" in input.scope ? input.scope.currency : "USD");
+			return {
+				currency,
+				closedTrades: trades.length,
+				...detectPatterns(trades, currency),
+				whatIf: input.summary ? null : buildWhatIf(trades),
+			};
 		}),
 });
