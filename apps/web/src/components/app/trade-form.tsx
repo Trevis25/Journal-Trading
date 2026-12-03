@@ -33,12 +33,18 @@ import {
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 import {
+	CapturesField,
+	type PendingCapture,
+	sendPendingCaptures,
+} from "./captures";
+import {
 	AfterPicker,
 	EmotionPicker,
 	IntensityPicker,
 	ScorePanel,
 	YesNo,
 } from "./checkin";
+import { MistakesPicker } from "./mistakes";
 import { RulesToday } from "./rules-today";
 import {
 	buttonDanger,
@@ -80,6 +86,7 @@ type Form = {
 	stopPlaced: boolean | null;
 	sizeRespected: boolean | null;
 	exitAsPlanned: boolean | null;
+	mistakes: string[];
 };
 
 const EMPTY_CHECKIN = {
@@ -131,6 +138,7 @@ function emptyForm(accountId: string): Form {
 		takeProfit: "",
 		notes: "",
 		...EMPTY_CHECKIN,
+		mistakes: [],
 	};
 }
 
@@ -159,6 +167,7 @@ function fromTrade(t: TradeDetail): Form {
 		stopPlaced: t.stopPlaced,
 		sizeRespected: t.sizeRespected,
 		exitAsPlanned: t.exitAsPlanned,
+		mistakes: t.mistakes,
 	};
 }
 
@@ -282,6 +291,7 @@ function TradeFormInner({
 		trade ? fromTrade(trade) : emptyForm(defaultAccount),
 	);
 	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [pendingCaptures, setPendingCaptures] = useState<PendingCapture[]>([]);
 	const [details, setDetails] = useState(
 		!!trade &&
 			[trade.entryPrice, trade.exitPrice, trade.stopLoss, trade.quantity].some(
@@ -395,6 +405,7 @@ function TradeFormInner({
 			stopPlaced: form.stopPlaced,
 			sizeRespected: form.sizeRespected,
 			exitAsPlanned: closed ? form.exitAsPlanned : null,
+			mistakes: form.mistakes,
 		};
 	}
 
@@ -412,6 +423,26 @@ function TradeFormInner({
 				? await update.mutateAsync({ id: trade.id, ...payload() })
 				: await create.mutateAsync(payload());
 			storage.set(LAST_ACCOUNT_KEY, form.accountId);
+			// Le succès d'abord : les avertissements qui suivent passent au-dessus de la pile.
+			toast.success(
+				trade
+					? "Trade modifié"
+					: again
+						? `${form.symbol} enregistré. Au suivant !`
+						: "Trade enregistré",
+			);
+			// Nouveau trade : les captures choisies partent maintenant qu'il existe.
+			if (!trade && pendingCaptures.length) {
+				const failed = await sendPendingCaptures(saved.id, pendingCaptures);
+				setPendingCaptures([]);
+				if (failed)
+					toast.warning(
+						failed > 1
+							? `${failed} captures n'ont pas pu être envoyées`
+							: "Une capture n'a pas pu être envoyée",
+						{ description: "Ouvre le trade pour les ajouter à nouveau." },
+					);
+			}
 			// Alerte : ce trade enfreint une ou plusieurs de tes règles.
 			if (saved.violations.length) {
 				toast.warning(
@@ -426,13 +457,14 @@ function TradeFormInner({
 					},
 				);
 			}
+			// Challenge ou compte financé : la marge avant une règle de la firme fond.
+			for (const alert of saved.propAlerts)
+				toast.warning(alert, { duration: 12_000 });
 			// Tout ce qui dépend des trades (liste, stats, comptes) se recharge en arrière-plan.
 			void queryClient.invalidateQueries();
 			if (trade) {
-				toast.success("Trade modifié");
 				router.push("/trades");
 			} else if (again) {
-				toast.success(`${form.symbol} enregistré. Au suivant !`);
 				setForm({
 					...emptyForm(form.accountId),
 					side: form.side,
@@ -442,7 +474,6 @@ function TradeFormInner({
 				symbolRef.current?.focus();
 				window.scrollTo({ top: 0, behavior: "smooth" });
 			} else {
-				toast.success("Trade enregistré");
 				router.push("/trades");
 			}
 		} catch (error) {
@@ -747,6 +778,25 @@ function TradeFormInner({
 						)}
 					</section>
 
+					{/* Erreurs commises : ce qu'elles coûtent apparaît dans « Coût des émotions » */}
+					<section className={cn(card, "space-y-4 p-5 sm:p-6")}>
+						<div>
+							<h2 className="font-bold">
+								Erreurs commises{" "}
+								<span className="text-muted-foreground text-sm font-normal">
+									(facultatif)
+								</span>
+							</h2>
+							<p className="text-muted-foreground text-sm">
+								Coche ce qui a dérapé. Tu verras combien chaque erreur te coûte.
+							</p>
+						</div>
+						<MistakesPicker
+							value={form.mistakes}
+							onChange={(v) => set("mistakes", v)}
+						/>
+					</section>
+
 					{/* Détails facultatifs */}
 					<section className={cn(card, "p-5 sm:p-6")}>
 						<button
@@ -793,6 +843,13 @@ function TradeFormInner({
 							</div>
 						)}
 					</section>
+
+					<CapturesField
+						tradeId={trade?.id}
+						saved={trade?.captures ?? []}
+						pending={pendingCaptures}
+						onPending={setPendingCaptures}
+					/>
 
 					{/* Notes */}
 					<section className={cn(card, "p-5 sm:p-6")}>

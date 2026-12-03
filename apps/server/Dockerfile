@@ -15,6 +15,8 @@ COPY --from=builder /app /app
 EXPOSE 3000
 
 WORKDIR /app/apps/server
+# Captures d'écran des trades : un volume monté ici hérite de ces droits au premier démarrage.
+RUN mkdir -p /data/uploads && chown -R bun:bun /data/uploads
 # Run as the image's unprivileged user
 USER bun
 CMD ["bun", "dist/index.mjs"]

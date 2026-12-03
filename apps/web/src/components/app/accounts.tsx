@@ -22,10 +22,15 @@ import {
 	ACCOUNT_KINDS,
 	type Account,
 	type AccountInput,
+	browserTimezone,
 	CURRENCIES,
 	kindLabel,
+	type PropRules,
+	type PropStatusRow,
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
+
+import { PropSummary } from "./prop-tracker";
 
 import {
 	buttonGhost,
@@ -36,6 +41,7 @@ import {
 	Field,
 	input,
 	PageHeader,
+	Segmented,
 	select,
 } from "./ui";
 
@@ -45,6 +51,9 @@ export function AccountsManager() {
 	const queryClient = useQueryClient();
 	const params = useSearchParams();
 	const accounts = useQuery(trpc.accounts.list.queryOptions());
+	const prop = useQuery(
+		trpc.accounts.prop.queryOptions({ tz: browserTimezone() }),
+	);
 	const [editing, setEditing] = useState<string | null>(
 		params.get("nouveau") ? "new" : null,
 	);
@@ -143,6 +152,7 @@ export function AccountsManager() {
 						<AccountCard
 							key={a.id}
 							account={a}
+							prop={prop.data?.find((p) => p.accountId === a.id)}
 							onEdit={() => setEditing(a.id)}
 							onArchive={() =>
 								archive.mutate(
@@ -181,11 +191,13 @@ export function AccountsManager() {
 
 function AccountCard({
 	account: a,
+	prop,
 	onEdit,
 	onArchive,
 	onDelete,
 }: {
 	account: Account;
+	prop?: PropStatusRow;
 	onEdit: () => void;
 	onArchive: () => void;
 	onDelete: () => void;
@@ -223,6 +235,7 @@ function AccountCard({
 					<dd className="mt-0.5 font-bold">{number(a.tradeCount)}</dd>
 				</div>
 			</dl>
+			{prop && <PropSummary status={prop} />}
 
 			<div className="border-border mt-5 flex flex-wrap items-center gap-1 border-t pt-3">
 				<Link
@@ -304,6 +317,10 @@ function AccountForm({
 	const [balance, setBalance] = useState(
 		account ? String(account.initialBalance).replace(".", ",") : "",
 	);
+	const [rules, setRules] = useState<RulesForm>(() =>
+		rulesForm(account?.propRules ?? null),
+	);
+	const isProp = kind === "prop_challenge" || kind === "prop_funded";
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const pending = create.isPending || update.isPending;
 
@@ -314,6 +331,16 @@ function AccountForm({
 		if (!name.trim()) next.name = "Donne un nom au compte.";
 		if (Number.isNaN(initialBalance) || initialBalance < 0)
 			next.balance = "Montant invalide.";
+		const propRules = isProp ? parseRules(rules, next) : null;
+		if (
+			propRules &&
+			initialBalance <= 0 &&
+			[propRules.profitTarget, propRules.dailyLoss, propRules.maxLoss].some(
+				(l) => l?.unit === "pct",
+			)
+		)
+			next.balance =
+				"Indique le capital : les règles en % se calculent dessus.";
 		setErrors(next);
 		if (Object.keys(next).length) return;
 
@@ -323,6 +350,7 @@ function AccountForm({
 			broker: broker.trim() || null,
 			currency,
 			initialBalance,
+			propRules,
 		};
 		try {
 			if (account) await update.mutateAsync({ id: account.id, ...values });
@@ -415,6 +443,16 @@ function AccountForm({
 				</Field>
 			</div>
 
+			{isProp && (
+				<PropRulesFields
+					value={rules}
+					onChange={setRules}
+					errors={errors}
+					currency={currency}
+					challenge={kind === "prop_challenge"}
+				/>
+			)}
+
 			<div className="flex flex-wrap gap-2">
 				<button type="submit" className={buttonPrimary} disabled={pending}>
 					{pending
@@ -430,5 +468,207 @@ function AccountForm({
 				)}
 			</div>
 		</form>
+	);
+}
+
+// ---------------------------------------------------------------------------
+// Règles de la prop firm (challenge ou compte financé)
+
+type LimitForm = { value: string; unit: "pct" | "amount" };
+type RulesForm = {
+	profitTarget: LimitForm;
+	dailyLoss: LimitForm;
+	maxLoss: LimitForm;
+	maxLossMode: PropRules["maxLossMode"];
+	minDays: string;
+	consistency: string;
+};
+type LimitKey = "profitTarget" | "dailyLoss" | "maxLoss";
+
+const text = (n: number | undefined) =>
+	n === undefined ? "" : String(n).replace(".", ",");
+
+function rulesForm(r: PropRules | null): RulesForm {
+	const limit = (l: PropRules[LimitKey] | undefined): LimitForm => ({
+		value: text(l?.value),
+		unit: l?.unit ?? "pct",
+	});
+	return {
+		profitTarget: limit(r?.profitTarget),
+		dailyLoss: limit(r?.dailyLoss),
+		maxLoss: limit(r?.maxLoss),
+		maxLossMode: r?.maxLossMode ?? "static",
+		minDays: text(r?.minDays ?? undefined),
+		consistency: text(r?.consistency ?? undefined),
+	};
+}
+
+/** Formulaire → règles (null si aucune n'est remplie). Les erreurs vont dans `errors`. */
+function parseRules(
+	f: RulesForm,
+	errors: Record<string, string>,
+): PropRules | null {
+	const limit = (key: LimitKey) => {
+		const v = parseDecimal(f[key].value);
+		if (v === null) return null;
+		if (Number.isNaN(v) || v <= 0) errors[key] = "Nombre invalide.";
+		else if (f[key].unit === "pct" && v > 100) errors[key] = "100 % maximum.";
+		else return { value: v, unit: f[key].unit };
+		return null;
+	};
+	const whole = (key: "minDays" | "consistency", max: number) => {
+		const v = parseDecimal(f[key]);
+		if (v === null) return null;
+		if (Number.isNaN(v) || !Number.isInteger(v) || v < 1 || v > max) {
+			errors[key] = `Nombre entier de 1 à ${max}.`;
+			return null;
+		}
+		return v;
+	};
+	const rules: PropRules = {
+		profitTarget: limit("profitTarget"),
+		dailyLoss: limit("dailyLoss"),
+		maxLoss: limit("maxLoss"),
+		maxLossMode: f.maxLossMode,
+		minDays: whole("minDays", 365),
+		consistency: whole("consistency", 100),
+	};
+	const any =
+		rules.profitTarget ||
+		rules.dailyLoss ||
+		rules.maxLoss ||
+		rules.minDays ||
+		rules.consistency;
+	return any ? rules : null;
+}
+
+function PropRulesFields({
+	value: f,
+	onChange,
+	errors,
+	currency,
+	challenge,
+}: {
+	value: RulesForm;
+	onChange: (next: RulesForm) => void;
+	errors: Record<string, string>;
+	currency: string;
+	challenge: boolean;
+}) {
+	const limitField = (key: LimitKey, label: string, hint?: string) => (
+		<Field
+			label={label}
+			htmlFor={`prop-${key}`}
+			optional
+			hint={hint}
+			error={errors[key]}
+		>
+			<div className="flex gap-2">
+				<input
+					id={`prop-${key}`}
+					className={cn(input, "min-w-0")}
+					inputMode="decimal"
+					autoComplete="off"
+					placeholder={f[key].unit === "pct" ? "5" : "2 500"}
+					value={f[key].value}
+					aria-invalid={!!errors[key]}
+					onChange={(e) =>
+						onChange({ ...f, [key]: { ...f[key], value: e.target.value } })
+					}
+				/>
+				{/* Le sélecteur garde sa largeur : c'est le champ qui rétrécit. */}
+				<div className="shrink-0 self-center">
+					<Segmented
+						label={`Unité : ${label}`}
+						size="sm"
+						value={f[key].unit}
+						onChange={(unit) => onChange({ ...f, [key]: { ...f[key], unit } })}
+						options={[
+							{ value: "pct", label: "%" },
+							{ value: "amount", label: currency },
+						]}
+					/>
+				</div>
+			</div>
+		</Field>
+	);
+
+	return (
+		<fieldset className="border-border space-y-4 rounded-xl border p-4">
+			<legend className="px-1 text-sm font-bold">Règles de ta prop firm</legend>
+			<p className="text-muted-foreground -mt-1 text-sm">
+				Recopie-les depuis ta prop firm : le tableau de bord te dira en direct
+				ce qu'il te reste avant de casser une règle. Les % se calculent sur le
+				capital de départ.
+			</p>
+			<div className="grid gap-4 sm:grid-cols-2">
+				{limitField(
+					"profitTarget",
+					"Objectif de profit",
+					challenge ? undefined : "Par exemple pour un retrait.",
+				)}
+				{limitField("dailyLoss", "Perte max du jour")}
+				<div className="space-y-2">
+					{limitField("maxLoss", "Perte max totale")}
+					<Segmented
+						label="Calcul de la perte max totale"
+						size="sm"
+						value={f.maxLossMode}
+						onChange={(maxLossMode) => onChange({ ...f, maxLossMode })}
+						options={[
+							{ value: "static", label: "Fixe" },
+							{ value: "trailing", label: "Suiveuse" },
+						]}
+					/>
+					<p className="text-muted-foreground text-xs">
+						{f.maxLossMode === "static"
+							? "Depuis le capital de départ."
+							: "Suit ton plus haut solde de fin de journée, sans dépasser le capital de départ."}
+					</p>
+				</div>
+				<div className="grid content-start gap-4">
+					<Field
+						label="Jours de trading minimum"
+						htmlFor="prop-minDays"
+						optional
+						error={errors.minDays}
+					>
+						<input
+							id="prop-minDays"
+							className={input}
+							inputMode="numeric"
+							placeholder="4"
+							value={f.minDays}
+							aria-invalid={!!errors.minDays}
+							onChange={(e) => onChange({ ...f, minDays: e.target.value })}
+						/>
+					</Field>
+					<Field
+						label="Règle de cohérence"
+						htmlFor="prop-consistency"
+						optional
+						hint="Ton meilleur jour ne doit pas dépasser ce % du profit total."
+						error={errors.consistency}
+					>
+						<div className="relative">
+							<input
+								id="prop-consistency"
+								className={cn(input, "pr-8")}
+								inputMode="numeric"
+								placeholder="40"
+								value={f.consistency}
+								aria-invalid={!!errors.consistency}
+								onChange={(e) =>
+									onChange({ ...f, consistency: e.target.value })
+								}
+							/>
+							<span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold">
+								%
+							</span>
+						</div>
+					</Field>
+				</div>
+			</div>
+		</fieldset>
 	);
 }

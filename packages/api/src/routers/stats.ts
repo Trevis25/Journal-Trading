@@ -1,4 +1,9 @@
-import { trade, tradingAccount } from "@journal-trading/db/schema/index";
+import {
+	tag,
+	trade,
+	tradeTag,
+	tradingAccount,
+} from "@journal-trading/db/schema/index";
 import { and, asc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -128,23 +133,38 @@ export const statsRouter = router({
 		.query(async ({ ctx, input }) => {
 			const day = tradeDay(input.tz);
 			const since = periodStart(input.period, input.tz);
-			const rows = await ctx.db
-				.select({
-					pnl: sql<number>`${trade.pnl}::float8`,
-					score: trade.score,
-					emotionBefore: trade.emotionBefore,
-					weekday: sql<number>`extract(isodow from ${day})::int`,
-					hour: sql<number>`extract(hour from ${trade.openedAt} at time zone ${input.tz})::int`,
-				})
-				.from(trade)
-				.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
-				.where(
-					and(
-						scopeWhere(ctx.session.user.id, input.scope),
-						closed,
-						since ? sql`${day} >= ${since}` : undefined,
-					),
-				);
-			return computeEmotionStats(rows);
+			const where = and(
+				scopeWhere(ctx.session.user.id, input.scope),
+				closed,
+				since ? sql`${day} >= ${since}` : undefined,
+			);
+			const [rows, tagged] = await Promise.all([
+				ctx.db
+					.select({
+						id: trade.id,
+						pnl: sql<number>`${trade.pnl}::float8`,
+						score: trade.score,
+						emotionBefore: trade.emotionBefore,
+						weekday: sql<number>`extract(isodow from ${day})::int`,
+						hour: sql<number>`extract(hour from ${trade.openedAt} at time zone ${input.tz})::int`,
+					})
+					.from(trade)
+					.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
+					.where(where),
+				// Erreurs notées sur ces mêmes trades.
+				ctx.db
+					.select({ tradeId: trade.id, name: tag.name })
+					.from(trade)
+					.innerJoin(tradingAccount, eq(trade.accountId, tradingAccount.id))
+					.innerJoin(tradeTag, eq(tradeTag.tradeId, trade.id))
+					.innerJoin(tag, eq(tag.id, tradeTag.tagId))
+					.where(where),
+			]);
+			const mistakes = new Map<string, string[]>();
+			for (const t of tagged)
+				mistakes.set(t.tradeId, [...(mistakes.get(t.tradeId) ?? []), t.name]);
+			return computeEmotionStats(
+				rows.map((r) => ({ ...r, mistakes: mistakes.get(r.id) })),
+			);
 		}),
 });

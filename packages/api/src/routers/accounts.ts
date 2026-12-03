@@ -1,14 +1,29 @@
+import type { Database } from "@journal-trading/db";
 import {
 	accountKind,
 	trade,
 	tradingAccount,
 } from "@journal-trading/db/schema/index";
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { paidProcedure, router } from "../index";
-import { CURRENCIES, round2 } from "../trading";
+import {
+	computePropStatus,
+	hasPropRules,
+	isPropKind,
+	type PropRules,
+	propRulesSchema,
+} from "../prop";
+import {
+	CURRENCIES,
+	round2,
+	scope,
+	timezone,
+	tradeDay,
+	tradeMoment,
+} from "../trading";
 
 /** Garde-fou contre les abus : largement assez pour un trader. */
 const MAX_ACCOUNTS = 50;
@@ -19,15 +34,118 @@ const accountInput = z.object({
 	broker: z.string().trim().max(60).nullable(),
 	currency: z.enum(CURRENCIES),
 	initialBalance: z.number().finite().min(0).max(1e12),
+	/** Règles de la prop firm, pour un challenge ou un compte financé. */
+	propRules: propRulesSchema.nullable().default(null),
 });
 
-const toRow = (input: z.infer<typeof accountInput>) => ({
-	name: input.name,
-	kind: input.kind,
-	broker: input.broker || null,
-	currency: input.currency,
-	initialBalance: input.initialBalance.toFixed(2),
-});
+function toRow(input: z.infer<typeof accountInput>) {
+	const rules =
+		isPropKind(input.kind) && hasPropRules(input.propRules)
+			? input.propRules
+			: null;
+	const usesPct =
+		!!rules &&
+		[rules.profitTarget, rules.dailyLoss, rules.maxLoss].some(
+			(l) => l?.unit === "pct",
+		);
+	if (usesPct && input.initialBalance <= 0)
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message:
+				"Indique le capital de départ : les règles en % se calculent dessus.",
+		});
+	return {
+		name: input.name,
+		kind: input.kind,
+		broker: input.broker || null,
+		currency: input.currency,
+		initialBalance: input.initialBalance.toFixed(2),
+		propRules: rules,
+	};
+}
+
+/** Jour courant (AAAA-MM-JJ) dans le fuseau du trader. */
+const todayIn = (tz: string) =>
+	new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+
+/**
+ * Suivi prop firm des comptes actifs qui ont des règles : un compte précis,
+ * ou tous ceux d'une devise.
+ */
+export async function propStatuses(
+	db: Database,
+	userId: string,
+	tz: string,
+	filter: { accountId: string } | { currency: string } | null,
+) {
+	const accounts = await db
+		.select({
+			id: tradingAccount.id,
+			name: tradingAccount.name,
+			kind: tradingAccount.kind,
+			broker: tradingAccount.broker,
+			currency: tradingAccount.currency,
+			initialBalance: sql<number>`${tradingAccount.initialBalance}::float8`,
+			propRules: tradingAccount.propRules,
+		})
+		.from(tradingAccount)
+		.where(
+			and(
+				eq(tradingAccount.userId, userId),
+				isNull(tradingAccount.archivedAt),
+				sql`${tradingAccount.propRules} is not null`,
+				filter && "accountId" in filter
+					? eq(tradingAccount.id, filter.accountId)
+					: undefined,
+				filter && "currency" in filter
+					? eq(tradingAccount.currency, filter.currency)
+					: undefined,
+			),
+		)
+		.orderBy(asc(tradingAccount.createdAt));
+	const tracked = accounts.filter(
+		(a): a is typeof a & { propRules: PropRules } =>
+			isPropKind(a.kind) && hasPropRules(a.propRules),
+	);
+	if (tracked.length === 0) return [];
+
+	const day = tradeDay(tz);
+	const trades = await db
+		.select({
+			accountId: trade.accountId,
+			day: sql<string>`${day}::text`,
+			pnl: sql<number>`${trade.pnl}::float8`,
+		})
+		.from(trade)
+		.where(
+			and(
+				inArray(
+					trade.accountId,
+					tracked.map((a) => a.id),
+				),
+				eq(trade.status, "closed"),
+				sql`${trade.pnl} is not null`,
+			),
+		)
+		.orderBy(asc(tradeMoment), asc(trade.createdAt));
+
+	const today = todayIn(tz);
+	return tracked.map((a) => ({
+		accountId: a.id,
+		name: a.name,
+		kind: a.kind,
+		broker: a.broker,
+		currency: a.currency,
+		initialBalance: a.initialBalance,
+		rules: a.propRules,
+		...computePropStatus({
+			initialBalance: a.initialBalance,
+			rules: a.propRules,
+			trades: trades.filter((t) => t.accountId === a.id),
+			today,
+		}),
+	}));
+}
 
 const byId = z.object({ id: z.uuid() });
 
@@ -35,6 +153,13 @@ const notFound = () =>
 	new TRPCError({ code: "NOT_FOUND", message: "Compte introuvable." });
 
 export const accountsRouter = router({
+	/** Où en sont les challenges et comptes financés (objectif, pertes max…). */
+	prop: paidProcedure
+		.input(z.object({ tz: timezone, scope: scope.optional() }))
+		.query(({ ctx, input }) =>
+			propStatuses(ctx.db, ctx.session.user.id, input.tz, input.scope ?? null),
+		),
+
 	/** Comptes de l'utilisateur avec leur solde (capital de départ + résultats clôturés). */
 	list: paidProcedure.query(async ({ ctx }) => {
 		const rows = await ctx.db
@@ -45,6 +170,7 @@ export const accountsRouter = router({
 				broker: tradingAccount.broker,
 				currency: tradingAccount.currency,
 				initialBalance: sql<number>`${tradingAccount.initialBalance}::float8`,
+				propRules: tradingAccount.propRules,
 				archived: sql<boolean>`${tradingAccount.archivedAt} is not null`,
 				tradeCount: sql<number>`count(${trade.id})::int`,
 				netPnl: sql<number>`coalesce(sum(${trade.pnl}) filter (where ${trade.status} = 'closed'), 0)::float8`,

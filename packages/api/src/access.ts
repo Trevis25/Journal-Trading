@@ -25,3 +25,18 @@ export async function getAccess(db: Database, userId: string) {
 		.limit(1);
 	return { subscription: current ?? null, hasAccess: !!active };
 }
+
+/** L'utilisateur a-t-il un abonnement actif (ou en essai) ? */
+export async function hasPaidAccess(db: Database, userId: string) {
+	const [active] = await db
+		.select({ id: subscription.id })
+		.from(subscription)
+		.where(
+			and(
+				eq(subscription.userId, userId),
+				inArray(subscription.status, [...ACCESS_GRANTING_STATUSES]),
+			),
+		)
+		.limit(1);
+	return !!active;
+}

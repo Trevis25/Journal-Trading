@@ -161,6 +161,8 @@ export type EmotionTrade = {
 	weekday: number;
 	/** Heure d'ouverture, de 0 à 23. */
 	hour: number;
+	/** Erreurs notées sur le trade (« Stop déplacé »…). */
+	mistakes?: string[];
 };
 
 type Bucket = { trades: number; wins: number; pnl: number; losses: number };
@@ -188,6 +190,8 @@ export function computeEmotionStats(trades: EmotionTrade[]) {
 	const byBand = new Map<ScoreBand, Bucket>();
 	const byWeekday = new Map<number, Bucket>();
 	const byHour = new Map<number, Bucket>();
+	const byMistake = new Map<string, Bucket>();
+	const withMistake = bucket();
 	const all = bucket();
 	const emotional = bucket();
 	const composed = bucket();
@@ -230,6 +234,14 @@ export function computeEmotionStats(trades: EmotionTrade[]) {
 		const h = byHour.get(t.hour) ?? bucket();
 		add(h, t.pnl);
 		byHour.set(t.hour, h);
+		if (t.mistakes?.length) {
+			add(withMistake, t.pnl);
+			for (const name of t.mistakes) {
+				const m = byMistake.get(name) ?? bucket();
+				add(m, t.pnl);
+				byMistake.set(name, m);
+			}
+		}
 	}
 
 	return {
@@ -260,6 +272,12 @@ export function computeEmotionStats(trades: EmotionTrade[]) {
 		byHour: [...byHour.entries()]
 			.sort(([a], [b]) => a - b)
 			.map(([hour, b]) => ({ hour, ...out(b) })),
+		/** Trades avec au moins une erreur notée (un trade compte une fois). */
+		withMistake: out(withMistake),
+		/** Par erreur, la plus coûteuse d'abord (un trade à deux erreurs compte dans les deux). */
+		byMistake: [...byMistake.entries()]
+			.map(([name, b]) => ({ name, ...out(b) }))
+			.sort((a, b) => a.pnl - b.pnl),
 	};
 }
 

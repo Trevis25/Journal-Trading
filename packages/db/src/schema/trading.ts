@@ -80,6 +80,18 @@ export const tradingAccount = pgTable(
 		broker: text("broker"),
 		currency: text("currency").default("USD").notNull(),
 		initialBalance: money("initial_balance").default("0").notNull(),
+		/**
+		 * Règles de la prop firm (challenge ou financé), recopiées par le trader.
+		 * Forme validée par packages/api/src/prop.ts (propRulesSchema). Null = pas de suivi.
+		 */
+		propRules: jsonb("prop_rules").$type<{
+			profitTarget: { value: number; unit: "pct" | "amount" } | null;
+			dailyLoss: { value: number; unit: "pct" | "amount" } | null;
+			maxLoss: { value: number; unit: "pct" | "amount" } | null;
+			maxLossMode: "static" | "trailing";
+			minDays: number | null;
+			consistency: number | null;
+		}>(),
 		archivedAt: timestamp("archived_at", { withTimezone: true }),
 		...timestamps(),
 	},
@@ -205,7 +217,7 @@ export const trade = pgTable(
 	],
 );
 
-/** Pièces jointes d'un trade (captures de graphique) stockées en S3. */
+/** Captures d'écran d'un trade, fichiers stockés sur le disque du serveur (UPLOAD_DIR). */
 export const tradeAttachment = pgTable(
 	"trade_attachment",
 	{

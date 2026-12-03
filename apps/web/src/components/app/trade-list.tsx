@@ -7,6 +7,7 @@ import {
 import { cn } from "@journal-trading/ui/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
+	Camera,
 	ChevronLeft,
 	ChevronRight,
 	ListChecks,
@@ -95,6 +96,7 @@ export function TradeList() {
 		sens: params.get("sens") ?? "",
 		emotion: params.get("emotion") ?? "",
 		score: params.get("score") ?? "",
+		erreur: params.get("erreur") ?? "",
 		symbole: params.get("symbole") ?? "",
 		du: params.get("du") ?? "",
 		au: params.get("au") ?? "",
@@ -151,6 +153,12 @@ export function TradeList() {
 	const accountFilter = accounts.data?.some((a) => a.id === filters.compte)
 		? filters.compte
 		: "";
+	// Filtre par erreur : seulement celles que le trader a déjà notées.
+	const mistakes = useQuery({
+		...trpc.trades.mistakes.queryOptions(),
+		select: (list) => list.filter((m) => m.uses > 0),
+	});
+	const mistakeFilter = filters.erreur.slice(0, 40);
 
 	const trades = useQuery({
 		...trpc.trades.list.queryOptions({
@@ -160,6 +168,7 @@ export function TradeList() {
 			side: sideFilter || undefined,
 			emotion: emotionFilter || undefined,
 			score: scoreFilter || undefined,
+			mistake: mistakeFilter || undefined,
 			symbol: filters.symbole || undefined,
 			from: isDay(filters.du) ? filters.du : undefined,
 			to: isDay(filters.au) ? filters.au : undefined,
@@ -175,6 +184,7 @@ export function TradeList() {
 		filters.sens ||
 		filters.emotion ||
 		filters.score ||
+		filters.erreur ||
 		filters.symbole ||
 		filters.du ||
 		filters.au
@@ -299,6 +309,25 @@ export function TradeList() {
 						</option>
 					))}
 				</select>
+				{(!!mistakes.data?.length || !!mistakeFilter) && (
+					<select
+						aria-label="Erreur"
+						className={select}
+						value={mistakeFilter}
+						onChange={(e) => setFilter("erreur", e.target.value)}
+					>
+						<option value="">Toutes les erreurs</option>
+						{mistakeFilter &&
+							!mistakes.data?.some((m) => m.name === mistakeFilter) && (
+								<option value={mistakeFilter}>{mistakeFilter}</option>
+							)}
+						{mistakes.data?.map((m) => (
+							<option key={m.name} value={m.name}>
+								{m.name} ({m.uses})
+							</option>
+						))}
+					</select>
+				)}
 				<input
 					aria-label="Symbole"
 					type="search"
@@ -450,6 +479,17 @@ export function TradeList() {
 													aria-label="Avec notes"
 												/>
 											)}
+											{t.captures > 0 && (
+												<Camera
+													className="text-muted-foreground size-3.5"
+													aria-label={
+														t.captures > 1
+															? `${t.captures} captures d'écran`
+															: "Une capture d'écran"
+													}
+												/>
+											)}
+											<MistakesBadge mistakes={t.mistakes} />
 										</div>
 									</td>
 									{multiAccount && (
@@ -498,6 +538,7 @@ export function TradeList() {
 											<span className="font-semibold">{t.symbol}</span>
 											<SideBadge side={t.side} />
 											{t.score !== null && <ScoreBadge score={t.score} />}
+											<MistakesBadge mistakes={t.mistakes} />
 										</div>
 										<p className="text-muted-foreground truncate text-xs">
 											{dayLabel(t.day)} · {timeLabel(t.closedAt ?? t.openedAt)}
@@ -573,6 +614,21 @@ function Pnl({ trade: t }: { trade: TradeRow }) {
 	return (
 		<span className={pnlTone(t.pnl)}>
 			{money(t.pnl, t.currency, { signed: true })}
+		</span>
+	);
+}
+
+/** Erreurs notées sur le trade : la première, puis « +2 » pour les autres. */
+function MistakesBadge({ mistakes }: { mistakes: string[] }) {
+	const [first, ...rest] = mistakes;
+	if (!first) return null;
+	return (
+		<span
+			className="bg-loss-fill/10 text-loss max-w-36 truncate rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+			title={`Erreurs : ${mistakes.join(", ")}`}
+		>
+			{first}
+			{rest.length > 0 && ` +${rest.length}`}
 		</span>
 	);
 }

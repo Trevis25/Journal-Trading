@@ -12,6 +12,8 @@ export type AccountInput = Inputs["accounts"]["create"];
 export type Scope = Inputs["stats"]["dashboard"]["scope"];
 export type Period = Inputs["stats"]["dashboard"]["period"];
 export type DashboardStats = Outputs["stats"]["dashboard"];
+export type PropStatusRow = Outputs["accounts"]["prop"][number];
+export type PropRules = NonNullable<AccountInput["propRules"]>;
 
 export const ACCOUNT_KINDS: { value: AccountInput["kind"]; label: string }[] = [
 	{ value: "personal", label: "Compte perso" },

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1765a94f-ba5a-4004-ac0d-0f6dc44f5d63",
+  "prevIds": [
+    "ba4f37b9-859c-4023-9fb7-641e7ae765c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trading_account",
+        "prop_rules"
+      ],
+      "writes": [
+        "s|col|public.trading_account.prop_rules",
+        "n|col|public.trading_account.prop_rules",
+        "e|col|public.trading_account.prop_rules"
+      ],
+      "reads": [
+        "n|tbl|public.trading_account",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trading_account",
+        "name": "prop_rules",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

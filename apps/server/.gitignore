@@ -56,3 +56,6 @@ next-env.d.ts
 
 !.env.schema
 /src/env.ts
+
+# Captures d'écran envoyées en local (UPLOAD_DIR)
+/data/

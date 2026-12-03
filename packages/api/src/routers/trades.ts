@@ -1,15 +1,28 @@
 import {
 	assetClass,
+	tag,
 	trade,
+	tradeAttachment,
 	tradeSide,
+	tradeTag,
 	tradingAccount,
 } from "@journal-trading/db/schema/index";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { recordFirstTrade } from "../analytics";
+import { findOwnedCapture, listCaptures } from "../captures";
 import type { Context } from "../context";
 import { paidProcedure, router } from "../index";
+import {
+	deleteMistake,
+	mistakeName,
+	mistakesInput,
+	mistakesOf,
+	SUGGESTED_MISTAKES,
+	setTradeMistakes,
+} from "../mistakes";
+import { propAlerts } from "../prop";
 import {
 	computeR,
 	computeRTarget,
@@ -25,7 +38,21 @@ import {
 	tradeDay,
 	tradeMoment,
 } from "../trading";
+import { propStatuses } from "./accounts";
 import { violationsForTrade } from "./rules";
+
+/** Après un trade : la marge du challenge fond-elle ? (compte prop firm suivi) */
+async function propAlertsAfter(
+	ctx: Context & { session: NonNullable<Context["session"]> },
+	accountId: string,
+	tz: string | undefined,
+) {
+	if (!tz) return [];
+	const [status] = await propStatuses(ctx.db, ctx.session.user.id, tz, {
+		accountId,
+	});
+	return status ? propAlerts(status, status.name, status.currency) : [];
+}
 
 const PAGE_SIZE = 25;
 
@@ -64,6 +91,8 @@ const tradeInput = z
 		stopPlaced: z.boolean().nullable().default(null),
 		sizeRespected: z.boolean().nullable().default(null),
 		exitAsPlanned: z.boolean().nullable().default(null),
+		/** Erreurs commises (« Stop déplacé »…), créées à la volée si nouvelles. */
+		mistakes: mistakesInput,
 		/** Fuseau du trader : sert à vérifier ses règles (« pas plus de 3 trades par jour »). */
 		tz: timezone.optional(),
 	})
@@ -195,6 +224,8 @@ const listInput = z.object({
 	emotion: z.enum([...EMOTIONS_BEFORE, "none"]).optional(),
 	/** Tranche de score, ou « none » pour les trades sans score. */
 	score: z.enum(["low", "mid", "high", "none"]).optional(),
+	/** Trades marqués de cette erreur. */
+	mistake: mistakeName.optional(),
 	/** Bornes incluses, en jours de l'utilisateur (AAAA-MM-JJ). */
 	from: z.iso.date().optional(),
 	to: z.iso.date().optional(),
@@ -251,6 +282,9 @@ export const tradesRouter = router({
 			input.symbol
 				? ilike(trade.symbol, `%${escapeLike(input.symbol)}%`)
 				: undefined,
+			input.mistake
+				? sql`exists (select 1 from ${tradeTag} inner join ${tag} on ${tag.id} = ${tradeTag.tagId} where ${tradeTag.tradeId} = ${trade.id} and ${tag.name} = ${input.mistake})`
+				: undefined,
 			input.from ? sql`${day} >= ${input.from}::date` : undefined,
 			input.to ? sql`${day} <= ${input.to}::date` : undefined,
 		);
@@ -272,6 +306,7 @@ export const tradesRouter = router({
 					pnl: trade.pnl,
 					rMultiple: trade.rMultiple,
 					hasNotes: sql<boolean>`coalesce(length(${trade.notes}), 0) > 0`,
+					captures: sql<number>`(select count(*)::int from ${tradeAttachment} where ${tradeAttachment.tradeId} = ${trade.id})`,
 					emotionBefore: trade.emotionBefore,
 					score: trade.score,
 					accountId: tradingAccount.id,
@@ -298,9 +333,14 @@ export const tradesRouter = router({
 				.groupBy(tradingAccount.currency),
 		]);
 
+		const mistakes = await mistakesOf(
+			ctx.db,
+			rows.map((r) => r.id),
+		);
 		return {
 			items: rows.map((r) => ({
 				...r,
+				mistakes: mistakes.get(r.id) ?? [],
 				openedAt: r.openedAt.toISOString(),
 				closedAt: r.closedAt?.toISOString() ?? null,
 				quantity: num(r.quantity),
@@ -340,6 +380,10 @@ export const tradesRouter = router({
 				and(eq(trade.id, input.id), eq(trade.userId, ctx.session.user.id)),
 			);
 		if (!t) throw notFound();
+		const [captures, mistakes] = await Promise.all([
+			listCaptures(ctx.db, t.id),
+			mistakesOf(ctx.db, [t.id]),
+		]);
 		const fees = Number(t.fees);
 		const pnl = num(t.pnl);
 		const prices = {
@@ -378,7 +422,60 @@ export const tradesRouter = router({
 			exitAsPlanned: t.exitAsPlanned,
 			/** Détail du score, critère par critère. */
 			score: scoreOf({ ...t, ...prices }),
+			/** Captures d'écran, servies par /api/captures/:id. */
+			captures,
+			mistakes: mistakes.get(t.id) ?? [],
 		};
+	}),
+
+	/** Erreurs proposées : celles du trader (les plus utilisées d'abord), puis les suggestions. */
+	mistakes: paidProcedure.query(async ({ ctx }) => {
+		const own = await ctx.db
+			.select({
+				name: tag.name,
+				uses: sql<number>`count(${tradeTag.tradeId})::int`,
+			})
+			.from(tag)
+			.leftJoin(tradeTag, eq(tradeTag.tagId, tag.id))
+			.where(eq(tag.userId, ctx.session.user.id))
+			.groupBy(tag.id)
+			.orderBy(desc(sql`count(${tradeTag.tradeId})`), tag.name);
+		const known = new Set(own.map((t) => t.name.toLocaleLowerCase("fr")));
+		return [
+			...own.map((t) => ({ ...t, custom: true })),
+			...SUGGESTED_MISTAKES.filter(
+				(name) => !known.has(name.toLocaleLowerCase("fr")),
+			).map((name) => ({ name, uses: 0, custom: false })),
+		];
+	}),
+
+	/** Supprime une erreur créée par le trader : elle disparaît de tous ses trades. */
+	deleteMistake: paidProcedure
+		.input(z.object({ name: mistakeName }))
+		.mutation(async ({ ctx, input }) => {
+			if (!(await deleteMistake(ctx.db, ctx.session.user.id, input.name)))
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Erreur introuvable.",
+				});
+			return { name: input.name };
+		}),
+
+	/** Retire une capture d'écran (la ligne, puis le fichier). */
+	removeCapture: paidProcedure.input(byId).mutation(async ({ ctx, input }) => {
+		const owned = await findOwnedCapture(ctx.db, ctx.session.user.id, input.id);
+		if (!owned)
+			throw new TRPCError({
+				code: "NOT_FOUND",
+				message: "Capture introuvable.",
+			});
+		await ctx.db
+			.delete(tradeAttachment)
+			.where(eq(tradeAttachment.id, owned.id));
+		await ctx.services.files.remove(owned.storageKey).catch(() => {
+			// Le ménage périodique s'en chargera.
+		});
+		return { id: owned.id };
 	}),
 
 	/** Enregistre le trade et renvoie les règles qu'il enfreint. */
@@ -391,6 +488,7 @@ export const tradesRouter = router({
 			.values({ userId, ...values })
 			.returning({ id: trade.id });
 		if (!row) throw notFound();
+		await setTradeMistakes(ctx.db, userId, row.id, input.mistakes);
 		await recordFirstTrade(ctx.db, userId, "manual");
 		const violations = input.tz
 			? await violationsForTrade(
@@ -401,7 +499,8 @@ export const tradesRouter = router({
 					input.tz,
 				)
 			: [];
-		return { ...row, violations };
+		const prop = await propAlertsAfter(ctx, input.accountId, input.tz);
+		return { ...row, violations, propAlerts: prop };
 	}),
 
 	update: paidProcedure
@@ -416,6 +515,7 @@ export const tradesRouter = router({
 				.where(and(eq(trade.id, input.id), eq(trade.userId, userId)))
 				.returning({ id: trade.id });
 			if (!row) throw notFound();
+			await setTradeMistakes(ctx.db, userId, row.id, input.mistakes);
 			const violations = input.tz
 				? await violationsForTrade(
 						ctx.db,
@@ -425,7 +525,8 @@ export const tradesRouter = router({
 						input.tz,
 					)
 				: [];
-			return { ...row, violations };
+			const prop = await propAlertsAfter(ctx, input.accountId, input.tz);
+			return { ...row, violations, propAlerts: prop };
 		}),
 
 	remove: paidProcedure.input(byId).mutation(async ({ ctx, input }) => {

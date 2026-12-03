@@ -11,6 +11,8 @@ export type Services = {
 	whop: WhopClient | null;
 	/** null tant que OPENAI_API_KEY n'est pas configurée. */
 	openai: OpenAI | null;
+	/** Fichiers envoyés (captures d'écran), sur le disque du serveur. */
+	files: { remove: (key: string) => Promise<void> };
 	config: {
 		APP_URL: string;
 		OPENAI_MODEL: string;

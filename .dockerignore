@@ -31,3 +31,6 @@ docker-compose.yml
 local.db
 local.db-*
 .data
+
+# Fichiers envoyés en local (captures d'écran) : jamais dans l'image
+apps/server/data

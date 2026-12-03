@@ -7,8 +7,10 @@ import { createNotificationHub } from "@journal-trading/notifications";
 import { createWhop } from "@journal-trading/payments";
 
 import { ENV } from "./env.server";
+import { startCaptureSweep, storage } from "./storage";
 
 export const db = createDb(ENV);
+startCaptureSweep(db);
 
 /** File de jobs : le serveur ne fait qu'enfiler, le worker consomme. */
 export const jobs = await startJobs(ENV.DATABASE_URL);
@@ -45,6 +47,7 @@ export const services: Services = {
 	openai: ENV.OPENAI_API_KEY
 		? createOpenAI({ OPENAI_API_KEY: ENV.OPENAI_API_KEY })
 		: null,
+	files: { remove: storage.remove },
 	config: {
 		APP_URL: ENV.APP_URL,
 		OPENAI_MODEL: ENV.OPENAI_MODEL,

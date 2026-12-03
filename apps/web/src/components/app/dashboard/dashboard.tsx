@@ -32,6 +32,7 @@ import {
 import { useTRPC } from "@/utils/trpc";
 
 import { ScoreBadge, scoreTone } from "../checkin";
+import { PropTracker } from "../prop-tracker";
 import { ScopeFilters, useScopeAndPeriod } from "../scope-filters";
 import {
 	buttonPrimary,
@@ -148,6 +149,8 @@ export function Dashboard() {
 					)}
 				>
 					<Kpis stats={s} currency={currency} />
+					{/* Challenges et comptes financés : la marge avant chaque règle */}
+					<PropTracker scope={selected.scope} />
 					<div
 						className="stagger flex flex-wrap gap-3"
 						style={{ "--base": "300ms" } as React.CSSProperties}

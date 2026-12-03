@@ -53,6 +53,10 @@ services:
       CORS_ORIGIN: http://localhost:3001
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/journal-trading
       SMTP_URL: smtp://mailpit:1025
+      UPLOAD_DIR: /data/uploads
+    # Captures d'écran des trades : à sauvegarder avec la base de données.
+    volumes:
+      - journal-trading_uploads:/data/uploads
     healthcheck:
       test:
         [
@@ -155,6 +159,7 @@ services:
 
 volumes:
   journal-trading_postgres_data:
+  journal-trading_uploads:
 
 # BuildKit makes these available only while install/build commands run.
 secrets:

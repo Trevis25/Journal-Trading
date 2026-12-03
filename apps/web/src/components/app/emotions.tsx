@@ -4,12 +4,14 @@ import {
 	EMOTION_BEFORE_INFO,
 	SCORE_BAND_LABEL,
 } from "@journal-trading/api/score";
+import type { EmotionStats } from "@journal-trading/api/stats";
 import { cn } from "@journal-trading/ui/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRight, HeartPulse } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
-
 import { money, percent, pnlTone } from "@/lib/format";
+
 import { useTRPC } from "@/utils/trpc";
 
 import { ScoreBadge } from "./checkin";
@@ -34,6 +36,8 @@ type Row = {
 	trades: number;
 	wins: number;
 	avgScore?: number | null;
+	/** Lien vers les trades de cette ligne. */
+	href?: string;
 };
 
 /**
@@ -53,7 +57,13 @@ function PnlBars({ rows, currency }: { rows: Row[]; currency: string }) {
 					>
 						<div className="min-w-0">
 							<p className="truncate text-sm font-semibold">
-								{r.label}
+								{r.href ? (
+									<Link href={r.href as Route} className="hover:underline">
+										{r.label}
+									</Link>
+								) : (
+									r.label
+								)}
 								{r.tag && (
 									<span className="bg-loss-fill/10 text-loss ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
 										{r.tag}
@@ -119,6 +129,86 @@ function Section({
 	);
 }
 
+/** Ce que coûte chaque erreur notée sur les trades (« Stop déplacé »…). */
+function MistakesSection({
+	stats: s,
+	currency,
+}: {
+	stats: EmotionStats;
+	currency: string;
+}) {
+	if (s.byMistake.length === 0) {
+		return (
+			<section className={cn(card, "p-5")}>
+				<h2 className="font-bold">Par erreur</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
+					Coche les erreurs commises dans tes trades (« Stop déplacé », « Sortie
+					trop tôt »…) : tu verras ici combien chacune te coûte.
+				</p>
+				<Link
+					href="/trades"
+					className="text-primary mt-3 inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+				>
+					Ouvrir mes trades
+					<ArrowRight className="size-4" />
+				</Link>
+			</section>
+		);
+	}
+	const w = s.withMistake;
+	return (
+		<section className={cn(card, "p-5 sm:p-6")}>
+			<div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+				<div>
+					<h2 className="font-bold">Par erreur</h2>
+					<p className="text-muted-foreground mt-3 text-sm font-medium">
+						{w.pnl < 0
+							? "Ce que tes erreurs t'ont coûté"
+							: "Tes trades avec une erreur"}
+					</p>
+					<p
+						className={cn(
+							"mt-1 text-3xl font-extrabold tracking-tight",
+							pnlTone(w.pnl),
+						)}
+					>
+						{money(w.pnl, currency, { signed: true })}
+					</p>
+					<p className="text-muted-foreground mt-2 text-sm">
+						{w.trades} trade{w.trades > 1 ? "s" : ""} avec au moins une erreur
+						notée.
+						{w.pnl < 0 && (
+							<>
+								{" "}
+								Sans eux&nbsp;:{" "}
+								<span className="text-foreground font-semibold">
+									{money(s.all.pnl - w.pnl, currency, { signed: true })}
+								</span>{" "}
+								au lieu de{" "}
+								<span className="text-foreground font-semibold">
+									{money(s.all.pnl, currency, { signed: true })}
+								</span>
+								.
+							</>
+						)}
+					</p>
+				</div>
+				<PnlBars
+					currency={currency}
+					rows={s.byMistake.map((m) => ({
+						key: m.name,
+						label: m.name,
+						pnl: m.pnl,
+						trades: m.trades,
+						wins: m.wins,
+						href: `/trades?erreur=${encodeURIComponent(m.name)}`,
+					}))}
+				/>
+			</div>
+		</section>
+	);
+}
+
 export function Emotions() {
 	const trpc = useTRPC();
 	const filters = useScopeAndPeriod();
@@ -136,7 +226,7 @@ export function Emotions() {
 	const header = (
 		<PageHeader
 			title="Coût des émotions"
-			description="Ce que chaque émotion te rapporte ou te coûte, en argent."
+			description="Ce que chaque émotion et chaque erreur te rapporte ou te coûte, en argent."
 		/>
 	);
 
@@ -182,16 +272,21 @@ export function Emotions() {
 					description="Change de période, ou ajoute tes trades."
 				/>
 			) : s.checkedTrades === 0 ? (
-				<EmptyState
-					icon={<HeartPulse className="size-6" />}
-					title="Remplis le check-in de tes trades"
-					description="Pour chaque trade, indique ton émotion avant d'entrer : 15 secondes. C'est ce qui permet de chiffrer ce que tes émotions te coûtent."
-					action={
-						<Link href="/trades?emotion=none" className={buttonPrimary}>
-							Voir les trades sans check-in
-						</Link>
-					}
-				/>
+				<div className="space-y-4">
+					<EmptyState
+						icon={<HeartPulse className="size-6" />}
+						title="Remplis le check-in de tes trades"
+						description="Pour chaque trade, indique ton émotion avant d'entrer : 15 secondes. C'est ce qui permet de chiffrer ce que tes émotions te coûtent."
+						action={
+							<Link href="/trades?emotion=none" className={buttonPrimary}>
+								Voir les trades sans check-in
+							</Link>
+						}
+					/>
+					{s.byMistake.length > 0 && (
+						<MistakesSection stats={s} currency={currency} />
+					)}
+				</div>
 			) : (
 				<div
 					className={cn(
@@ -257,6 +352,8 @@ export function Emotions() {
 							</Link>
 						)}
 					</section>
+
+					<MistakesSection stats={s} currency={currency} />
 
 					<div className="grid items-start gap-4 lg:grid-cols-2">
 						<Section
