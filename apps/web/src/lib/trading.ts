@@ -18,6 +18,7 @@ export type SetupRow = Outputs["setups"]["list"][number];
 export type SetupOption = Outputs["setups"]["options"][number];
 export type SetupInput = Inputs["setups"]["create"];
 export type InsightsData = Outputs["stats"]["insights"];
+export type WeekReviewData = Outputs["review"]["week"];
 
 export const ACCOUNT_KINDS: { value: AccountInput["kind"]; label: string }[] = [
 	{ value: "personal", label: "Compte perso" },

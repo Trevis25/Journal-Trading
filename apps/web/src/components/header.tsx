@@ -4,6 +4,7 @@ import { cn } from "@journal-trading/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Activity,
+	CalendarCheck,
 	Crosshair,
 	LayoutDashboard,
 	Lightbulb,
@@ -31,6 +32,7 @@ import { Logo, LogoMark } from "./brand/logo";
 const NAV: { href: Route; label: string; icon: typeof List }[] = [
 	{ href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
 	{ href: "/journal", label: "Journal", icon: NotebookPen },
+	{ href: "/revue", label: "Revue de la semaine", icon: CalendarCheck },
 	{ href: "/trades", label: "Trades", icon: List },
 	{ href: "/strategies", label: "Stratégies", icon: Crosshair },
 	{ href: "/emotions", label: "Coût des émotions", icon: Activity },

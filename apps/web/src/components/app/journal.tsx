@@ -36,6 +36,7 @@ import { browserTimezone } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
 import { ScoreBadge } from "./checkin";
+import { WeekObjective } from "./review";
 import { RulesToday } from "./rules-today";
 import {
 	buttonGhost,
@@ -270,6 +271,7 @@ function DayForm({ day, data }: { day: string; data: DayData }) {
 						</p>
 					</div>
 				)}
+				<WeekObjective day={day} />
 				<div>
 					<p className="mb-2 text-sm font-semibold">Tes règles</p>
 					<RulesToday variant="plain" />

@@ -37,6 +37,34 @@ export const journalEntry = pgTable(
 	(t) => [uniqueIndex("journal_entry_user_day_uq").on(t.userId, t.day)],
 );
 
+/**
+ * Revue de la semaine (du lundi au dimanche, dans le fuseau du trader).
+ * Seules les réponses du trader sont stockées : le bilan chiffré est recalculé
+ * à chaque lecture, comme les alertes des règles.
+ */
+export const weeklyReview = pgTable(
+	"weekly_review",
+	{
+		id: id(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** Lundi de la semaine revue. */
+		weekStart: date("week_start").notNull(),
+		/** Note de discipline que le trader se donne, de 1 à 10. */
+		rating: integer("rating"),
+		wentWell: text("went_well"),
+		costMe: text("cost_me"),
+		/** Objectif qui valait pour cette semaine (fixé à la revue précédente), recopié. */
+		objective: text("objective"),
+		objectiveKept: text("objective_kept", { enum: ["yes", "partly", "no"] }),
+		/** Objectif choisi pour la semaine suivante. */
+		nextObjective: text("next_objective"),
+		...timestamps(),
+	},
+	(t) => [uniqueIndex("weekly_review_user_week_uq").on(t.userId, t.weekStart)],
+);
+
 export const checkinPhase = pgEnum("checkin_phase", [
 	"pre_trade",
 	"during_trade",

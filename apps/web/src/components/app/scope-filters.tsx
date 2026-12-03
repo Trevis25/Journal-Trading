@@ -75,11 +75,15 @@ export function useScopeAndPeriod() {
 export function ScopeFilters({
 	state,
 	className,
+	withPeriod = true,
 }: {
 	state: ReturnType<typeof useScopeAndPeriod>;
 	className?: string;
+	/** Sans période : la page choisit elle-même ses dates (revue de la semaine). */
+	withPeriod?: boolean;
 }) {
 	const { options, selected, period, setScope, setPeriod } = state;
+	if (!withPeriod && options.length <= 1) return null;
 	return (
 		<div className={cn("mb-5 flex flex-wrap items-center gap-2", className)}>
 			{options.length > 1 && selected && (
@@ -96,13 +100,15 @@ export function ScopeFilters({
 					))}
 				</select>
 			)}
-			<Segmented
-				fill
-				label="Période"
-				value={period}
-				onChange={setPeriod}
-				options={PERIODS}
-			/>
+			{withPeriod && (
+				<Segmented
+					fill
+					label="Période"
+					value={period}
+					onChange={setPeriod}
+					options={PERIODS}
+				/>
+			)}
 		</div>
 	);
 }

@@ -33,6 +33,7 @@ import { useTRPC } from "@/utils/trpc";
 import { InsightsPreview } from "../analyses";
 import { ScoreBadge, scoreTone } from "../checkin";
 import { PropTracker } from "../prop-tracker";
+import { WeekReminder } from "../review";
 import { ScopeFilters, useScopeAndPeriod } from "../scope-filters";
 import {
 	buttonPrimary,
@@ -148,6 +149,8 @@ export function Dashboard() {
 						stats.isPlaceholderData && "opacity-60",
 					)}
 				>
+					{/* Revue de la semaine à faire, ou objectif de la semaine */}
+					<WeekReminder tz={tz} />
 					<Kpis stats={s} currency={currency} />
 					{/* Challenges et comptes financés : la marge avant chaque règle */}
 					<PropTracker scope={selected.scope} />
