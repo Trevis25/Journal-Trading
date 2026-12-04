@@ -1,8 +1,22 @@
 "use client";
 
 import { cn } from "@journal-trading/ui/lib/utils";
-import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+	Activity,
+	CalendarCheck,
+	Crosshair,
+	HardDriveDownload,
+	LayoutDashboard,
+	Lightbulb,
+	List,
+	NotebookPen,
+	Pause,
+	Play,
+	ShieldCheck,
+	Upload,
+	Wallet,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { useCountUp, useInView } from "@/lib/motion";
@@ -17,19 +31,46 @@ import { usd } from "./format";
  * Données d'exemple, signalées comme telles.
  */
 
+// Même menu que l'app (components/header.tsx) : à garder identique si on le change.
 const NAV = [
-	"Tableau de bord",
-	"Journal",
-	"Trades",
-	"Coût des émotions",
-	"Règles",
-];
-
-const SCENES = [
-	{ label: "Check-in émotionnel", nav: 2, ms: 6500 },
-	{ label: "Règles en direct", nav: 4, ms: 6500 },
-	{ label: "Bilan chiffré", nav: 0, ms: 7500 },
+	{ label: "Tableau de bord", icon: LayoutDashboard },
+	{ label: "Journal", icon: NotebookPen },
+	{ label: "Revue de la semaine", icon: CalendarCheck },
+	{ label: "Trades", icon: List },
+	{ label: "Stratégies", icon: Crosshair },
+	{ label: "Coût des émotions", icon: Activity },
+	{ label: "Analyses", icon: Lightbulb },
+	{ label: "Règles", icon: ShieldCheck },
+	{ label: "Comptes", icon: Wallet },
+	{ label: "Importer", icon: Upload },
+	{ label: "Mes données", icon: HardDriveDownload },
 ] as const;
+
+type NavLabel = (typeof NAV)[number]["label"];
+
+// « short » : libellé affiché sous la démo sur téléphone, où 5 chapitres tiennent à peine.
+const SCENES: readonly {
+	label: string;
+	short: string;
+	nav: NavLabel;
+	ms: number;
+}[] = [
+	{ label: "Check-in émotionnel", short: "Check-in", nav: "Trades", ms: 6500 },
+	{ label: "Règles en direct", short: "Règles", nav: "Règles", ms: 6500 },
+	{ label: "Analyses", short: "Analyses", nav: "Analyses", ms: 7500 },
+	{
+		label: "Revue de la semaine",
+		short: "Revue",
+		nav: "Revue de la semaine",
+		ms: 8000,
+	},
+	{
+		label: "Bilan chiffré",
+		short: "Bilan",
+		nav: "Tableau de bord",
+		ms: 7500,
+	},
+];
 
 const box = "bg-card border-border rounded-[10px] border p-3";
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as React.CSSProperties;
@@ -82,7 +123,7 @@ export function DemoFilm({ className }: { className?: string }) {
 				<div className="bg-background flex min-h-[340px] overflow-hidden rounded-[10px] sm:min-h-[420px]">
 					<div
 						aria-hidden="true"
-						className="bg-sidebar border-sidebar-border hidden w-44 shrink-0 flex-col gap-1.5 border-r px-3 py-4 sm:flex"
+						className="bg-sidebar border-sidebar-border hidden w-48 shrink-0 flex-col gap-0.5 border-r px-3 py-4 sm:flex"
 					>
 						<div className="mb-3.5 flex items-center gap-2">
 							<LogoMark className="size-5" />
@@ -90,21 +131,32 @@ export function DemoFilm({ className }: { className?: string }) {
 								Journal Trading
 							</span>
 						</div>
-						{NAV.map((item, i) => (
+						{NAV.map((item) => (
 							<span
-								key={item}
+								key={item.label}
 								className={cn(
-									"rounded-md px-2 py-1.5 text-xs transition-colors duration-500",
-									i === SCENES[film.current].nav
+									"flex items-center gap-2 rounded-md px-2 py-1.5 text-xs whitespace-nowrap transition-colors duration-500",
+									item.label === SCENES[film.current]?.nav
 										? "bg-sidebar-accent font-semibold text-white"
 										: "text-sidebar-foreground",
 								)}
 							>
-								{item}
+								<item.icon className="size-3.5 shrink-0" />
+								{item.label}
 							</span>
 						))}
 					</div>
 					<div className="grid min-w-0 flex-1 p-3 *:[grid-area:1/1] sm:p-4">
+						{/* Copies invisibles de chaque chapitre : la démo garde la hauteur du plus
+						    haut et la page ne bouge pas quand les chapitres changent. */}
+						{SCENES.map((s, i) => (
+							<Scene
+								key={`taille-${s.label}`}
+								index={i}
+								className="invisible"
+								hidden
+							/>
+						))}
 						{film.previous !== null && (
 							<Scene
 								key={`${film.previous}-${film.previousRun}`}
@@ -123,7 +175,7 @@ export function DemoFilm({ className }: { className?: string }) {
 			</div>
 
 			<figcaption className="mt-3 flex items-start gap-3">
-				<ol className="grid flex-1 grid-cols-3 gap-2 sm:gap-3">
+				<ol className="grid flex-1 grid-cols-5 gap-2 sm:gap-3">
 					{SCENES.map((s, i) => (
 						<li key={s.label}>
 							<button
@@ -163,7 +215,10 @@ export function DemoFilm({ className }: { className?: string }) {
 											: "text-muted-foreground group-hover:text-foreground",
 									)}
 								>
-									<span className="font-mono">{i + 1}</span> {s.label}
+									<span className="sm:hidden">{s.short}</span>
+									<span className="hidden sm:inline">
+										<span className="font-mono">{i + 1}</span> {s.label}
+									</span>
 								</span>
 							</button>
 						</li>
@@ -207,6 +262,10 @@ function Scene({
 				<CheckinScene />
 			) : index === 1 ? (
 				<RulesScene />
+			) : index === 2 ? (
+				<AnalysesScene />
+			) : index === 3 ? (
+				<WeekScene />
 			) : (
 				<ReviewScene />
 			)}
@@ -352,6 +411,180 @@ function RulesScene() {
 	);
 }
 
+// Mêmes formulations que les schémas de l'app (packages/api/src/insights.ts).
+const PATTERNS = [
+	{
+		good: false,
+		title: "Après 2 pertes d'affilée, tu perds pied",
+		detail:
+			"Le trade suivant ne gagne que 23\u00a0% du temps (58\u00a0% d'habitude) : −860\u00a0$ sur 9 trades.",
+	},
+	{
+		good: false,
+		title: "Tu augmentes ta taille après une perte",
+		detail:
+			"En moyenne +40\u00a0% sur le trade suivant (7 fois). Ces trades plus gros : −610\u00a0$.",
+	},
+	{
+		good: true,
+		title: "Ton meilleur créneau : 9\u00a0h – 10\u00a0h",
+		detail: "68\u00a0% de réussite et +1\u00a0210\u00a0$ sur 19 trades.",
+	},
+];
+
+/** 3. Après coup : les schémas qui se répètent, et ce que ça change de les éviter. */
+function AnalysesScene() {
+	// Réel +1 140 $ ; sans les 9 trades qui suivent 2 pertes (−860 $) : +2 000 $.
+	const bars = [
+		{ label: "Réel", to: 1140, width: "57%", tone: "bg-primary", at: 2900 },
+		{
+			label: "Et si… tu t'arrêtais après 2 pertes",
+			to: 2000,
+			width: "100%",
+			tone: "bg-gain-fill",
+			at: 3200,
+		},
+	];
+	return (
+		<div className="flex h-full flex-col gap-2.5">
+			<div className="flex items-center justify-between gap-2 text-xs">
+				<span className="font-semibold">Schémas détectés</span>
+				<span className="text-muted-foreground font-mono">
+					30 derniers jours
+				</span>
+			</div>
+			{PATTERNS.map((p, i) => (
+				<div
+					key={p.title}
+					className={cn(box, "rise-in py-2.5")}
+					style={delay(250 + i * 650)}
+				>
+					<p className="flex items-center gap-2 text-sm font-semibold">
+						<span
+							className={cn(
+								"size-1.5 shrink-0 rounded-full",
+								p.good ? "bg-gain-fill" : "pulse-dot bg-loss-fill",
+							)}
+						/>
+						{p.title}
+					</p>
+					<p className="text-foreground/70 mt-0.5 text-xs leading-relaxed">
+						{p.detail}
+					</p>
+				</div>
+			))}
+			<div className={cn(box, "rise-in space-y-2")} style={delay(2600)}>
+				{bars.map((b) => (
+					<div key={b.label} className="text-xs">
+						<div className="flex items-baseline justify-between gap-2">
+							<span className="text-foreground/80 truncate">{b.label}</span>
+							<span
+								className={cn(
+									"font-mono font-semibold",
+									b.to === 2000 && "text-gain",
+								)}
+							>
+								<Counter to={b.to} format={usd} at={b.at} />
+							</span>
+						</div>
+						<div className="bg-border mt-1 h-1.5 overflow-hidden rounded-full">
+							<div
+								className={cn("grow-x h-full rounded-full", b.tone)}
+								style={{ width: b.width, ...delay(b.at) }}
+							/>
+						</div>
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/** 4. La revue de la semaine : la note d'abord, puis la comparaison avec les trades. */
+function WeekScene() {
+	return (
+		<div className="flex h-full flex-col gap-2.5">
+			<div className="flex items-center justify-between gap-2 text-xs">
+				<span className="font-semibold">Revue de la semaine</span>
+				<span className="text-muted-foreground">
+					Avant de voir tes chiffres
+				</span>
+			</div>
+			<div className={box}>
+				<p className="text-sm font-semibold">
+					Ta discipline cette semaine, sur 10 ?
+				</p>
+				<div className="mt-2.5 flex items-center gap-1">
+					{Array.from({ length: 10 }, (_, i) => (
+						<span
+							key={i}
+							className="bg-border relative h-2.5 flex-1 overflow-hidden rounded-sm"
+						>
+							{i < 7 && (
+								<span
+									className="fade-in bg-primary absolute inset-0"
+									style={delay(300 + i * 110)}
+								/>
+							)}
+						</span>
+					))}
+					<span
+						className="fade-in ml-2 font-mono text-base font-semibold"
+						style={delay(1100)}
+					>
+						7<span className="text-muted-foreground text-xs">/10</span>
+					</span>
+				</div>
+			</div>
+			<div
+				className={cn(box, "rise-in flex items-center justify-between gap-3")}
+				style={delay(1700)}
+			>
+				<p className="text-foreground/80 text-xs leading-relaxed">
+					Ton score moyen :{" "}
+					<span className="font-mono font-semibold text-amber-400">
+						54<span className="text-muted-foreground">/100</span>
+					</span>
+					<br />
+					Tu te juges plus discipliné que tes trades ne le montrent.
+				</p>
+			</div>
+			<div
+				className="rise-in border-loss-fill/40 bg-loss-fill/10 rounded-[10px] border p-3"
+				style={delay(2700)}
+			>
+				<p className="text-loss text-sm font-bold">Piège de la semaine</p>
+				<p className="text-foreground/75 mt-0.5 text-xs leading-relaxed">
+					Sans tes trades de revanche, ta semaine finissait à{" "}
+					<span className="text-gain font-mono font-semibold">{usd(640)}</span>{" "}
+					au lieu de{" "}
+					<span className="text-loss font-mono font-semibold">{usd(-220)}</span>
+					.
+				</p>
+			</div>
+			<div
+				className={cn(box, "rise-in flex items-center justify-between gap-3")}
+				style={delay(3700)}
+			>
+				<div className="min-w-0">
+					<p className="text-muted-foreground text-[11px]">
+						Objectif pour la semaine prochaine
+					</p>
+					<p className="mt-0.5 text-xs font-semibold">
+						Après une perte, 15 minutes de pause avant le trade suivant
+					</p>
+				</div>
+				<span
+					className="chip-pick border-primary bg-primary/20 shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold text-white"
+					style={delay(4300)}
+				>
+					Choisi
+				</span>
+			</div>
+		</div>
+	);
+}
+
 // Résultat cumulé d'exemple (y en pixels : 152 = zéro).
 const CURVE = [
 	152, 144, 170, 180, 158, 152, 162, 134, 120, 141, 129, 112, 119, 94, 84, 90,
@@ -378,8 +611,10 @@ function Counter({
 	return <>{format(Math.round(v))}</>;
 }
 
-/** 3. Le bilan : ce que les émotions ont coûté, en clair. */
+/** 5. Le bilan : ce que les émotions ont coûté, en clair. */
 function ReviewScene() {
+	// Identifiants propres à chaque copie de la scène (la démo en garde des copies invisibles).
+	const clip = `film-${useId().replace(/[^\w-]/g, "")}`;
 	const kpis = [
 		{
 			label: "Résultat net",
@@ -438,10 +673,10 @@ function ReviewScene() {
 					aria-label="Exemple de courbe de résultat cumulé : un creux sous zéro, puis une hausse régulière"
 				>
 					<defs>
-						<clipPath id="film-above">
+						<clipPath id={`${clip}-above`}>
 							<rect x={0} y={0} width={W} height={ZERO} />
 						</clipPath>
-						<clipPath id="film-below">
+						<clipPath id={`${clip}-below`}>
 							<rect x={0} y={ZERO} width={W} height={H - ZERO} />
 						</clipPath>
 					</defs>
@@ -453,7 +688,7 @@ function ReviewScene() {
 						strokeWidth={1}
 						className="stroke-muted-foreground/40"
 					/>
-					<g clipPath="url(#film-above)">
+					<g clipPath={`url(#${clip}-above)`}>
 						<path
 							d={area}
 							className="fade-in fill-gain-fill/15"
@@ -468,7 +703,7 @@ function ReviewScene() {
 							className="draw-line stroke-gain-fill"
 						/>
 					</g>
-					<g clipPath="url(#film-below)">
+					<g clipPath={`url(#${clip}-below)`}>
 						<path
 							d={area}
 							className="fade-in fill-loss-fill/15"
