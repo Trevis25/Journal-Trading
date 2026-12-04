@@ -77,6 +77,19 @@ const FAQ = [
 		q: "Est-ce un conseil en investissement\u00a0?",
 		a: "Non. Le journal analyse ton comportement, pas les marchés. Il ne te dit jamais quoi acheter ou vendre.",
 	},
+	// Les 3 questions suivantes reprennent ce que les traders tapent dans Google.
+	{
+		q: "C'est quoi un journal de trading\u00a0?",
+		a: "Un carnet où tu notes chaque trade : entrée, sortie, taille, et pourquoi tu l'as pris. Ici, tu notes aussi ton émotion avant d'entrer, et le journal calcule ce que chaque émotion, chaque erreur et chaque règle sautée te coûte en dollars.",
+	},
+	{
+		q: "Journal de trading sur Excel ou application\u00a0?",
+		a: "Excel suffit pour quelques trades par semaine. Au-delà, la saisie prend du temps et les formules finissent par casser. L'application importe ton relevé MetaTrader, cTrader ou TopstepX, calcule tes statistiques et repère seule les schémas qui se répètent.",
+	},
+	{
+		q: "Comment arrêter le revenge trading\u00a0?",
+		a: "D'abord, le voir : en notant ton émotion avant chaque trade, tu sais enfin combien la revanche te coûte. Ensuite, poser des règles qui t'arrêtent à temps, comme un stop après 2 pertes d'affilée ou 15 minutes de pause après une perte, avec une alerte avant le trade de trop.",
+	},
 	{
 		q: "Avec quelles plateformes ça marche\u00a0?",
 		a: "Relevés MetaTrader 4 et 5, cTrader, exports TopstepX et fichiers CSV. Tu peux aussi saisir un trade à la main.",
