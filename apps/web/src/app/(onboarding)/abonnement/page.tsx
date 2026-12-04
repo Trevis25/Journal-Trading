@@ -12,5 +12,10 @@ export default async function AbonnementPage() {
 	if (state.hasAccess) redirect("/dashboard");
 	if (!state.onboardingDone) redirect("/onboarding");
 
-	return <Paywall isDev={process.env.NODE_ENV === "development"} />;
+	return (
+		<Paywall
+			isDev={process.env.NODE_ENV === "development"}
+			hasTrades={state.hasTrades}
+		/>
+	);
 }

@@ -10,6 +10,7 @@ import {
 	Camera,
 	ChevronLeft,
 	ChevronRight,
+	Download,
 	ListChecks,
 	NotebookPen,
 	Plus,
@@ -20,7 +21,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-
+import { downloadTradesCsv } from "@/lib/export";
 import {
 	dayLabel,
 	money,
@@ -34,6 +35,7 @@ import { browserTimezone, type TradeRow } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
 import { ScoreBadge } from "./checkin";
+import { DownloadButton } from "./data-export";
 import {
 	buttonGhost,
 	buttonPrimary,
@@ -241,6 +243,31 @@ export function TradeList() {
 				}
 				actions={
 					<>
+						<DownloadButton
+							title={
+								hasFilters
+									? "Exporter les trades filtrés en CSV"
+									: "Exporter tous les trades en CSV"
+							}
+							onDownload={() =>
+								downloadTradesCsv({
+									accountId: accountFilter || undefined,
+									result: resultFilter || undefined,
+									side: sideFilter || undefined,
+									emotion: emotionFilter || undefined,
+									score: scoreFilter || undefined,
+									mistake: mistakeFilter || undefined,
+									setupId: setupFilter || undefined,
+									symbol: filters.symbole || undefined,
+									from: isDay(filters.du) ? filters.du : undefined,
+									to: isDay(filters.au) ? filters.au : undefined,
+								})
+							}
+							className={buttonSecondary}
+						>
+							<Download className="size-4" />
+							Exporter
+						</DownloadButton>
 						<Link href="/import" className={buttonSecondary}>
 							<Upload className="size-4" />
 							Importer

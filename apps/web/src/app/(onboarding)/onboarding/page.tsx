@@ -9,7 +9,9 @@ export const metadata: Metadata = { title: "Ton profil de trader" };
 export default async function OnboardingPage() {
 	const state = await getAppState();
 	if (!state) redirect("/login");
-	if (state.hasAccess) redirect("/dashboard");
+	// Abonné sans profil (accès accordé avant les questions) : il les remplit
+	// d'abord, sinon l'espace connecté le renverrait ici en boucle.
+	if (state.hasAccess && state.onboardingDone) redirect("/dashboard");
 
 	const p = state.profile;
 	const initial: Record<string, string[]> = p

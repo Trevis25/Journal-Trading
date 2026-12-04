@@ -1,4 +1,4 @@
-import { traderProfile } from "@journal-trading/db/schema/index";
+import { trade, traderProfile } from "@journal-trading/db/schema/index";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -44,11 +44,20 @@ export const onboardingRouter = router({
 			.select()
 			.from(traderProfile)
 			.where(eq(traderProfile.userId, userId));
-		const { hasAccess } = await getAccess(ctx.db, userId);
+		const [{ hasAccess }, [anyTrade]] = await Promise.all([
+			getAccess(ctx.db, userId),
+			ctx.db
+				.select({ id: trade.id })
+				.from(trade)
+				.where(eq(trade.userId, userId))
+				.limit(1),
+		]);
 		return {
 			profile: profile ?? null,
 			onboardingDone: !!profile?.completedAt,
 			hasAccess,
+			/** A déjà des trades : un abonnement expiré laisse télécharger ses données. */
+			hasTrades: !!anyTrade,
 		};
 	}),
 

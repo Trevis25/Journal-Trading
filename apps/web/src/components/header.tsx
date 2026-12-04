@@ -6,6 +6,7 @@ import {
 	Activity,
 	CalendarCheck,
 	Crosshair,
+	HardDriveDownload,
 	LayoutDashboard,
 	Lightbulb,
 	List,
@@ -40,6 +41,7 @@ const NAV: { href: Route; label: string; icon: typeof List }[] = [
 	{ href: "/regles", label: "Règles", icon: ShieldCheck },
 	{ href: "/comptes", label: "Comptes", icon: Wallet },
 	{ href: "/import", label: "Importer", icon: Upload },
+	{ href: "/donnees", label: "Mes données", icon: HardDriveDownload },
 ];
 
 function useActive() {

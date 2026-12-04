@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { downloadBackup } from "@/lib/export";
 import { track } from "@/lib/track";
 import { useTRPC } from "@/utils/trpc";
 
@@ -25,7 +26,14 @@ const euros = (cents: number, decimals = 0) =>
 		.format(cents / 100)
 		.replace(/ /g, " ");
 
-export function Paywall({ isDev }: { isDev: boolean }) {
+export function Paywall({
+	isDev,
+	hasTrades,
+}: {
+	isDev: boolean;
+	/** Abonné expiré : il garde l'accès à ses données. */
+	hasTrades: boolean;
+}) {
 	const router = useRouter();
 	const trpc = useTRPC();
 	const offers = useQuery(trpc.billing.offers.queryOptions());
@@ -231,6 +239,18 @@ export function Paywall({ isDev }: { isDev: boolean }) {
 					>
 						Développement : activer un accès de test sans payer
 					</button>
+				)}
+				{hasTrades && (
+					<p className="text-muted-foreground text-center text-sm">
+						Tes données restent à toi :{" "}
+						<button
+							type="button"
+							onClick={downloadBackup}
+							className="text-foreground font-semibold underline"
+						>
+							télécharger ma sauvegarde
+						</button>
+					</p>
 				)}
 				<button
 					type="button"
