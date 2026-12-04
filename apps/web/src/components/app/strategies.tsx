@@ -2,17 +2,33 @@
 
 import { cn } from "@journal-trading/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Crosshair, Plus, Trash2, X } from "lucide-react";
+import {
+	CircleCheck,
+	CircleX,
+	Crosshair,
+	LayoutGrid,
+	Plus,
+	Trash2,
+	X,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { STRUGGLE_SHORT } from "@/components/onboarding/questions";
 import { money, percent, pnlTone, rMultiple } from "@/lib/format";
 import type { SetupRow } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
 import { type PnlBarRow, PnlBars } from "./emotions";
+import {
+	orderedTemplates,
+	type StrategyTemplate,
+	type TemplateProfile,
+	templateTags,
+	trapRules,
+} from "./strategy-templates";
 import {
 	buttonGhost,
 	buttonPrimary,
@@ -402,7 +418,8 @@ function AdherenceLine({
 	);
 }
 
-type RuleDraft = { key: string; id?: string; label: string };
+/** `trap` : règle ajoutée d'après un piège déclaré à l'onboarding. */
+type RuleDraft = { key: string; id?: string; label: string; trap?: string };
 
 let draftKey = 0;
 const newDraft = (label = ""): RuleDraft => ({
@@ -437,7 +454,38 @@ function SetupForm({
 			: [newDraft(), newDraft(), newDraft()],
 	);
 	const [error, setError] = useState<string | null>(null);
-	const ruleRefs = useRef(new Map<string, HTMLInputElement>());
+	const [templateKey, setTemplateKey] = useState<string | null>(null);
+	const ruleRefs = useRef(new Map<string, HTMLTextAreaElement>());
+	// Le profil de l'onboarding sert à suggérer des modèles, à la création seulement.
+	const onboarding = useQuery({
+		...trpc.onboarding.state.queryOptions(),
+		enabled: !setup,
+	});
+	const p = onboarding.data?.profile;
+	const profile: TemplateProfile | null = p
+		? { markets: p.markets, style: p.style, struggles: p.struggles }
+		: null;
+
+	function pickTemplate(t: StrategyTemplate) {
+		setName(t.name);
+		setDescription(t.description);
+		setRules([
+			...t.rules.map((label) => newDraft(label)),
+			...trapRules(profile).map((r) => ({
+				...newDraft(r.rule),
+				trap: r.struggle,
+			})),
+		]);
+		setTemplateKey(t.key);
+		setError(null);
+	}
+
+	function clearTemplate() {
+		setName("");
+		setDescription("");
+		setRules([newDraft(), newDraft(), newDraft()]);
+		setTemplateKey(null);
+	}
 	const pending = create.isPending || update.isPending;
 	const tradeCount = setup ? setup.stats.trades + setup.stats.open : 0;
 
@@ -513,8 +561,22 @@ function SetupForm({
 				</div>
 			</div>
 
-			<div className="grid gap-4 sm:grid-cols-2">
-				<Field label="Nom" htmlFor="s-name" error={error ?? undefined}>
+			{!setup && (
+				<TemplatePicker
+					profile={profile}
+					selected={templateKey}
+					onPick={pickTemplate}
+					onClear={clearTemplate}
+				/>
+			)}
+
+			<div className="grid gap-4">
+				<Field
+					label="Nom"
+					htmlFor="s-name"
+					error={error ?? undefined}
+					className="sm:max-w-md"
+				>
 					<input
 						id="s-name"
 						className={input}
@@ -527,11 +589,15 @@ function SetupForm({
 					/>
 				</Field>
 				<Field label="Description" htmlFor="s-description" optional>
-					<input
+					{/* Texte sur plusieurs lignes : la description d'un modèle doit se lire en entier. */}
+					<textarea
 						id="s-description"
-						className={input}
+						rows={2}
+						className={cn(
+							input,
+							"field-sizing-content h-auto min-h-16 resize-none py-2.5",
+						)}
 						maxLength={1000}
-						autoComplete="off"
 						placeholder="Marché, horaires, idée du setup…"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
@@ -548,45 +614,57 @@ function SetupForm({
 				</p>
 				<ul className="space-y-2" aria-labelledby="s-rules">
 					{rules.map((r, i) => (
-						<li key={r.key} className="flex items-center gap-2">
-							<span className="text-muted-foreground w-5 shrink-0 text-right text-xs tabular-nums">
-								{i + 1}.
-							</span>
-							<input
-								ref={(el) => {
-									if (el) ruleRefs.current.set(r.key, el);
-									else ruleRefs.current.delete(r.key);
-								}}
-								aria-label={`Règle ${i + 1}`}
-								className={cn(input, "min-w-0")}
-								maxLength={120}
-								autoComplete="off"
-								placeholder={RULE_PLACEHOLDERS[i] ?? ""}
-								value={r.label}
-								onChange={(e) =>
-									setRules((list) =>
-										list.map((x) =>
-											x.key === r.key ? { ...x, label: e.target.value } : x,
-										),
-									)
-								}
-								onKeyDown={(e) => {
-									if (e.key === "Enter") {
-										e.preventDefault();
-										addRule(r.key);
+						<li key={r.key}>
+							<div className="flex items-center gap-2">
+								<span className="text-muted-foreground w-5 shrink-0 text-right text-xs tabular-nums">
+									{i + 1}.
+								</span>
+								{/* Une ligne qui s'agrandit : la règle se lit en entier, même sur mobile. */}
+								<textarea
+									ref={(el) => {
+										if (el) ruleRefs.current.set(r.key, el);
+										else ruleRefs.current.delete(r.key);
+									}}
+									rows={1}
+									aria-label={`Règle ${i + 1}`}
+									className={cn(
+										input,
+										"field-sizing-content h-auto min-h-10 min-w-0 resize-none py-2",
+									)}
+									maxLength={120}
+									autoComplete="off"
+									placeholder={RULE_PLACEHOLDERS[i] ?? ""}
+									value={r.label}
+									onChange={(e) => {
+										const label = e.target.value.replace(/\s*\n\s*/g, " ");
+										setRules((list) =>
+											list.map((x) => (x.key === r.key ? { ...x, label } : x)),
+										);
+									}}
+									onKeyDown={(e) => {
+										if (e.key === "Enter") {
+											e.preventDefault();
+											addRule(r.key);
+										}
+									}}
+								/>
+								<button
+									type="button"
+									className={cn(buttonGhost, "size-9 px-0")}
+									aria-label={`Retirer la règle ${i + 1}`}
+									onClick={() =>
+										setRules((list) => list.filter((x) => x.key !== r.key))
 									}
-								}}
-							/>
-							<button
-								type="button"
-								className={cn(buttonGhost, "size-9 px-0")}
-								aria-label={`Retirer la règle ${i + 1}`}
-								onClick={() =>
-									setRules((list) => list.filter((x) => x.key !== r.key))
-								}
-							>
-								<X className="size-4" />
-							</button>
+								>
+									<X className="size-4" />
+								</button>
+							</div>
+							{r.trap && STRUGGLE_SHORT[r.trap] && (
+								<p className="text-muted-foreground mt-1 pl-7 text-xs">
+									Ajoutée d'après ton diagnostic : tu nous as dit que{" "}
+									{STRUGGLE_SHORT[r.trap]} te coûte.
+								</p>
+							)}
 						</li>
 					))}
 				</ul>
@@ -619,5 +697,95 @@ function SetupForm({
 				)}
 			</div>
 		</form>
+	);
+}
+
+/**
+ * Modèles de stratégies : ceux qui correspondent au profil d'abord. Quand il y
+ * en a, seuls eux s'affichent, avec une case pour voir tous les modèles.
+ */
+function TemplatePicker({
+	profile,
+	selected,
+	onPick,
+	onClear,
+}: {
+	profile: TemplateProfile | null;
+	selected: string | null;
+	onPick: (t: StrategyTemplate) => void;
+	onClear: () => void;
+}) {
+	const [showAll, setShowAll] = useState(false);
+	const items = orderedTemplates(profile);
+	const hasSuggested = items.some((i) => i.suggested);
+	const visible =
+		showAll || !hasSuggested ? items : items.filter((i) => i.suggested);
+
+	return (
+		<div>
+			<div className="flex flex-wrap items-center justify-between gap-x-3">
+				<p className="text-sm font-medium" id="s-templates">
+					Partir d'un modèle
+				</p>
+				{selected && (
+					<button
+						type="button"
+						className={cn(buttonGhost, "h-8 px-2 text-xs")}
+						onClick={onClear}
+					>
+						Partir de zéro
+					</button>
+				)}
+			</div>
+			<p className="text-muted-foreground mb-2 text-xs">
+				Choisis un setup connu, puis adapte le nom et les règles à ta façon de
+				trader.
+			</p>
+			<fieldset
+				aria-labelledby="s-templates"
+				className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+			>
+				{visible.map(({ template: t, suggested }) => {
+					const active = selected === t.key;
+					return (
+						<button
+							key={t.key}
+							type="button"
+							aria-pressed={active}
+							onClick={() => onPick(t)}
+							className={cn(
+								"border-input hover:border-primary/60 hover:bg-muted/40 rounded-lg border p-3 text-left transition-colors",
+								active && "border-primary bg-primary/10 hover:bg-primary/10",
+							)}
+						>
+							{suggested && (
+								<span className="text-primary mb-1 block text-[11px] font-semibold tracking-wide uppercase">
+									Suggéré pour toi
+								</span>
+							)}
+							<span className="block text-sm leading-snug font-semibold">
+								{t.name}
+							</span>
+							<span className="text-muted-foreground mt-1 block text-xs leading-snug">
+								{templateTags(t)}
+							</span>
+						</button>
+					);
+				})}
+				{!showAll && hasSuggested && (
+					<button
+						type="button"
+						onClick={() => setShowAll(true)}
+						className="border-input text-muted-foreground hover:text-foreground hover:border-primary/60 flex items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-sm font-medium transition-colors"
+					>
+						<LayoutGrid className="size-4" aria-hidden />
+						Voir les {items.length} modèles
+					</button>
+				)}
+			</fieldset>
+			<p className="text-muted-foreground mt-2 text-xs">
+				Des exemples à adapter, pas un conseil en investissement.
+			</p>
+		</div>
 	);
 }
