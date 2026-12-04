@@ -7,9 +7,10 @@ import { SignupLink } from "@/components/tracking";
 import { site } from "@/lib/site";
 
 const SECTIONS: { href: Route; label: string }[] = [
-	{ href: "/#fonctionnalites" as Route, label: "Fonctionnalités" },
 	{ href: "/#emotions" as Route, label: "Coût des émotions" },
-	{ href: "/#import" as Route, label: "Import" },
+	{ href: "/#analyses" as Route, label: "Analyses" },
+	{ href: "/#fonctionnalites" as Route, label: "Fonctionnalités" },
+	{ href: "/#faq" as Route, label: "FAQ" },
 ];
 
 /** En-tête flottant de la landing et des pages légales : reste visible au défilement. */
@@ -20,7 +21,7 @@ export function SiteHeader() {
 				<Logo className="text-base text-white [&_svg]:size-7" />
 				<nav
 					aria-label="Sections"
-					className="hidden gap-6 text-sm font-medium md:flex"
+					className="hidden gap-6 text-sm font-medium whitespace-nowrap lg:flex"
 				>
 					{SECTIONS.map((s) => (
 						<Link
