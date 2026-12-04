@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, count, eq, gte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { paidProcedure, router } from "../index";
+import { proProcedure, router } from "../index";
 import {
 	describeRule,
 	evaluateRules,
@@ -172,7 +172,7 @@ const ownRule = (userId: string, id: string) =>
 
 export const rulesRouter = router({
 	/** Règles, état du jour et ce que leur non-respect a coûté. */
-	list: paidProcedure
+	list: proProcedure
 		.input(z.object({ tz: timezone }))
 		.query(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
@@ -223,7 +223,7 @@ export const rulesRouter = router({
 		}),
 
 	/** État des règles actives maintenant, pour prévenir avant le prochain trade. */
-	today: paidProcedure
+	today: proProcedure
 		.input(z.object({ tz: timezone }))
 		.query(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
@@ -252,7 +252,7 @@ export const rulesRouter = router({
 		}),
 
 	/** Dernières alertes : trades ouverts hors règle depuis la création de chaque règle. */
-	alerts: paidProcedure
+	alerts: proProcedure
 		.input(
 			z.object({
 				tz: timezone,
@@ -285,7 +285,7 @@ export const rulesRouter = router({
 				});
 		}),
 
-	create: paidProcedure
+	create: proProcedure
 		.input(
 			z.intersection(
 				ruleDefinition,
@@ -331,7 +331,7 @@ export const rulesRouter = router({
 			return row;
 		}),
 
-	setActive: paidProcedure
+	setActive: proProcedure
 		.input(z.object({ id: z.uuid(), active: z.boolean() }))
 		.mutation(async ({ ctx, input }) => {
 			const [row] = await ctx.db
@@ -347,7 +347,7 @@ export const rulesRouter = router({
 			return row;
 		}),
 
-	remove: paidProcedure
+	remove: proProcedure
 		.input(z.object({ id: z.uuid() }))
 		.mutation(async ({ ctx, input }) => {
 			const [row] = await ctx.db

@@ -25,6 +25,7 @@ import type { InsightsData, Period, Scope } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
 import { niceTicks, useWidth } from "./dashboard/equity-chart";
+import { ProBadge, ProLock } from "./pro-lock";
 import { ScopeFilters, useScopeAndPeriod } from "./scope-filters";
 import {
 	buttonGhost,
@@ -106,13 +107,19 @@ export function Analyses() {
 						insights.isPlaceholderData && "opacity-60",
 					)}
 				>
-					<PatternsSection data={d} />
-					{d.whatIf && (
-						<WhatIfSection
-							key={`${selected.key}|${period}`}
-							whatIf={d.whatIf}
-							currency={d.currency}
-						/>
+					{d.locked ? (
+						<AnalysesLocked data={d} />
+					) : (
+						<>
+							<PatternsSection data={d} />
+							{d.whatIf && (
+								<WhatIfSection
+									key={`${selected.key}|${period}`}
+									whatIf={d.whatIf}
+									currency={d.currency}
+								/>
+							)}
+						</>
 					)}
 				</div>
 			)}
@@ -163,6 +170,71 @@ function PatternRow({
 
 /** Au-delà, la liste devient difficile à lire : le reste se déplie. */
 const PATTERNS_SHOWN = 5;
+
+/**
+ * Offre Essentiel : le serveur ne renvoie que des montants. On montre ce que
+ * coûte le pire schéma et ce qu'aurait rapporté d'éviter le piège n°1.
+ */
+function AnalysesLocked({ data: d }: { data: Insights }) {
+	const l = d.locked;
+	if (!l) return null;
+	const found = d.enough && (l.topCost !== null || l.topGain !== null);
+	return (
+		<ProLock
+			title={
+				found
+					? "Tes trades montrent déjà ce qui te coûte"
+					: "Découvre ce qui te coûte, trade par trade"
+			}
+			description="Pro te montre quels comportements te coûtent de l'argent (le jour, l'heure, l'émotion, la série de pertes) et ce que tu aurais gagné en les évitant."
+			highlight={
+				!d.enough ? (
+					<p className="bg-muted/50 max-w-2xl rounded-lg px-4 py-3 text-sm">
+						Encore <strong>{d.needed}</strong> trade{d.needed > 1 ? "s" : ""}{" "}
+						clôturé{d.needed > 1 ? "s" : ""} sur cette période, et les analyses
+						pourront chercher tes schémas.
+					</p>
+				) : found ? (
+					<div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+						{l.topCost !== null && (
+							<div className="bg-loss-fill/10 border-loss/25 rounded-lg border p-4">
+								<p className="text-muted-foreground text-sm">
+									Ton schéma le plus coûteux
+								</p>
+								<p className="text-loss mt-1 font-mono text-2xl font-semibold">
+									{money(-l.topCost, d.currency)}
+								</p>
+								<p className="text-muted-foreground mt-1 text-xs">
+									{l.patterns} schéma{l.patterns > 1 ? "s" : ""} repéré
+									{l.patterns > 1 ? "s" : ""} sur cette période
+								</p>
+							</div>
+						)}
+						{l.topGain !== null && (
+							<div className="bg-gain-fill/10 border-gain/25 rounded-lg border p-4">
+								<p className="text-muted-foreground text-sm">
+									En évitant ton piège n°1
+								</p>
+								<p className="text-gain mt-1 font-mono text-2xl font-semibold">
+									{money(l.topGain, d.currency, { signed: true })}
+								</p>
+								<p className="text-muted-foreground mt-1 text-xs">
+									de plus sur cette période
+								</p>
+							</div>
+						)}
+					</div>
+				) : null
+			}
+			points={[
+				"Les schémas qui te coûtent, repérés automatiquement",
+				"Les trades concernés, en un clic",
+				"« Et si… » : ta courbe sans tes pièges",
+				"Le piège qui t'a coûté le plus, coché d'office",
+			]}
+		/>
+	);
+}
 
 function PatternsSection({ data: d }: { data: Insights }) {
 	const [showAll, setShowAll] = useState(false);
@@ -228,6 +300,39 @@ export function InsightsPreview({
 		trpc.stats.insights.queryOptions({ scope, tz, period, summary: true }),
 	);
 	const patterns = insights.data?.patterns ?? [];
+	const locked = insights.data?.locked;
+	if (locked) {
+		// Offre Essentiel : le montant, et le lien vers les analyses (Pro).
+		if (!insights.data?.enough || locked.topCost === null) return null;
+		return (
+			<section className={cn(card, "p-4 sm:p-5")}>
+				<div className="flex flex-wrap items-start justify-between gap-3">
+					<div className="min-w-0">
+						<h2 className="flex items-center gap-2 font-semibold">
+							Ce que tes trades disent
+							<ProBadge />
+						</h2>
+						<p className="text-muted-foreground mt-1 text-sm">
+							{locked.patterns} schéma{locked.patterns > 1 ? "s" : ""} te coûte
+							{locked.patterns > 1 ? "nt" : ""} de l'argent sur cette période.
+							Le plus coûteux :{" "}
+							<span className="text-loss font-mono font-semibold">
+								{money(-locked.topCost, insights.data.currency)}
+							</span>
+							.
+						</p>
+					</div>
+					<Link
+						href="/analyses"
+						className={cn(buttonGhost, "text-primary hover:text-primary h-8")}
+					>
+						Voir lesquels
+						<ArrowRight className="size-4" />
+					</Link>
+				</div>
+			</section>
+		);
+	}
 	if (!insights.data?.enough || patterns.length === 0) return null;
 	return (
 		<section className={cn(card, "p-4 sm:p-5")}>

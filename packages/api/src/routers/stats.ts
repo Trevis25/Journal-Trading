@@ -204,11 +204,38 @@ export const statsRouter = router({
 			);
 			const currency =
 				found ?? ("currency" in input.scope ? input.scope.currency : "USD");
+			const detected = detectPatterns(trades, currency);
+			const whatIf = input.summary ? null : buildWhatIf(trades);
+			if (ctx.plan !== "pro") {
+				// Essentiel : le chiffre, pas le détail. L'app montre ce que coûte
+				// le pire schéma et invite à passer à Pro pour savoir lesquels.
+				const bad = detected.patterns.filter((p) => p.tone === "bad");
+				// Le montant affiché doit se retrouver tel quel en Pro : « hold-losers »
+				// est classé sur la somme de toutes les pertes, que son texte ne cite pas.
+				const priced = bad.filter((p) => p.id !== "hold-losers");
+				const worst = whatIf?.scenarios.find((sc) => sc.pnl < 0);
+				return {
+					currency,
+					closedTrades: trades.length,
+					enough: detected.enough,
+					needed: detected.needed,
+					patterns: [],
+					whatIf: null,
+					locked: {
+						patterns: bad.length,
+						topCost: priced.length
+							? round2(-Math.min(...priced.map((p) => p.impact)))
+							: null,
+						topGain: worst ? round2(-worst.pnl) : null,
+					},
+				};
+			}
 			return {
 				currency,
 				closedTrades: trades.length,
-				...detectPatterns(trades, currency),
-				whatIf: input.summary ? null : buildWhatIf(trades),
+				...detected,
+				whatIf,
+				locked: null,
 			};
 		}),
 });

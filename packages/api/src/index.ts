@@ -1,6 +1,6 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 
-import { hasPaidAccess } from "./access";
+import { getPlan } from "./access";
 import type { Context } from "./context";
 
 export const t = initTRPC.context<Context>().create();
@@ -34,10 +34,25 @@ export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
 	return next();
 });
 
-/** Réservé aux abonnés : exige un abonnement Whop actif (ou en essai). */
+/**
+ * Réservé aux abonnés : exige un abonnement Whop actif (ou en essai).
+ * Donne l'offre (`ctx.plan`) aux procédures, pour ce qui change selon l'offre.
+ */
 export const paidProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-	if (!(await hasPaidAccess(ctx.db, ctx.session.user.id))) {
+	const plan = await getPlan(ctx.db, ctx.session.user.id);
+	if (!plan) {
 		throw new TRPCError({ code: "FORBIDDEN", message: "Abonnement requis" });
+	}
+	return next({ ctx: { ...ctx, plan } });
+});
+
+/** Message d'erreur reconnu par l'app pour proposer de passer à Pro. */
+export const PRO_REQUIRED = "Réservé à l'offre Pro";
+
+/** Réservé à l'offre Pro : analyses, règles et alertes, prop firm, revue de la semaine. */
+export const proProcedure = paidProcedure.use(({ ctx, next }) => {
+	if (ctx.plan !== "pro") {
+		throw new TRPCError({ code: "FORBIDDEN", message: PRO_REQUIRED });
 	}
 	return next();
 });

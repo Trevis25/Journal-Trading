@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { getAccess } from "../access";
+import { DEV_VARIANTS, getAccess } from "../access";
 import { recordEvent } from "../analytics";
 import { protectedProcedure, publicProcedure, router } from "../index";
 
@@ -95,29 +95,32 @@ export const billingRouter = router({
 	 * DÉVELOPPEMENT UNIQUEMENT : donne un accès payant fictif pour tester l'app
 	 * sans passer par Whop. Refusé hors de NODE_ENV=development.
 	 */
-	devGrantAccess: protectedProcedure.mutation(async ({ ctx }) => {
-		if (!ctx.services.config.IS_DEV) {
-			throw new TRPCError({ code: "FORBIDDEN" });
-		}
-		const userId = ctx.session.user.id;
-		await ctx.db
-			.insert(subscription)
-			.values({
+	devGrantAccess: protectedProcedure
+		.input(z.object({ plan: z.enum(["essentiel", "pro"]).default("pro") }))
+		.mutation(async ({ ctx, input }) => {
+			if (!ctx.services.config.IS_DEV) {
+				throw new TRPCError({ code: "FORBIDDEN" });
+			}
+			const userId = ctx.session.user.id;
+			const whopVariantId = DEV_VARIANTS[input.plan];
+			await ctx.db
+				.insert(subscription)
+				.values({
+					userId,
+					whopMembershipId: `dev_${userId}`,
+					whopVariantId,
+					status: "active",
+				})
+				.onConflictDoUpdate({
+					target: subscription.whopMembershipId,
+					set: { status: "active", whopVariantId },
+				});
+			// Marqué « dev » : exclu des abonnés dans les statistiques.
+			await recordEvent(ctx.db, {
+				name: "subscription_active",
 				userId,
-				whopMembershipId: `dev_${userId}`,
-				whopVariantId: "dev",
-				status: "active",
-			})
-			.onConflictDoUpdate({
-				target: subscription.whopMembershipId,
-				set: { status: "active" },
+				props: { dev: true },
 			});
-		// Marqué « dev » : exclu des abonnés dans les statistiques.
-		await recordEvent(ctx.db, {
-			name: "subscription_active",
-			userId,
-			props: { dev: true },
-		});
-		return { ok: true };
-	}),
+			return { ok: true };
+		}),
 });

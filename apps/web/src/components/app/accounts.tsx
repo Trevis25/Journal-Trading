@@ -18,6 +18,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { money, number, parseDecimal, pnlTone } from "@/lib/format";
+import { ESSENTIEL_MAX_ACCOUNTS, usePlan } from "@/lib/plan";
 import {
 	ACCOUNT_KINDS,
 	type Account,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
+import { ProBadge, UpgradeLink } from "./pro-lock";
 import { PropSummary } from "./prop-tracker";
 
 import {
@@ -50,10 +52,13 @@ export function AccountsManager() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const params = useSearchParams();
+	const { isPro } = usePlan();
 	const accounts = useQuery(trpc.accounts.list.queryOptions());
-	const prop = useQuery(
-		trpc.accounts.prop.queryOptions({ tz: browserTimezone() }),
-	);
+	const prop = useQuery({
+		...trpc.accounts.prop.queryOptions({ tz: browserTimezone() }),
+		// Suivi prop firm : offre Pro seulement.
+		enabled: isPro,
+	});
 	const [editing, setEditing] = useState<string | null>(
 		params.get("nouveau") ? "new" : null,
 	);
@@ -68,6 +73,9 @@ export function AccountsManager() {
 
 	const list = accounts.data ?? [];
 	const isFirst = accounts.isSuccess && list.length === 0;
+	// Offre Essentiel : un seul compte actif (les comptes archivés restent).
+	const atLimit =
+		!isPro && list.filter((a) => !a.archived).length >= ESSENTIEL_MAX_ACCOUNTS;
 
 	return (
 		<div>
@@ -89,7 +97,32 @@ export function AccountsManager() {
 				}
 			/>
 
-			{(editing === "new" || isFirst) && (
+			{editing === "new" && atLimit && (
+				<div className={cn(card, "mb-6 p-5 sm:p-6")}>
+					<h2 className="flex items-center gap-2 text-lg font-bold">
+						Des comptes illimités avec Pro
+						<ProBadge />
+					</h2>
+					<p className="text-muted-foreground mt-1 max-w-2xl text-sm">
+						L'offre Essentiel comprend 1 compte actif. Pour en ouvrir un autre,
+						archive ton compte actuel (ses trades restent dans tes
+						statistiques), ou passe à Pro pour suivre en même temps ton compte
+						perso, tes challenges et tes comptes financés.
+					</p>
+					<div className="mt-4 flex flex-wrap gap-2">
+						<UpgradeLink />
+						<button
+							type="button"
+							className={buttonSecondary}
+							onClick={() => setEditing(null)}
+						>
+							Annuler
+						</button>
+					</div>
+				</div>
+			)}
+
+			{((editing === "new" && !atLimit) || isFirst) && (
 				<div className={cn(card, "mb-6 p-5 sm:p-6")}>
 					<h2 className="text-lg font-bold">
 						{isFirst ? "Crée ton premier compte" : "Nouveau compte"}
@@ -162,6 +195,8 @@ export function AccountsManager() {
 											toast.success(
 												a.archived ? "Compte réactivé" : "Compte archivé",
 											),
+										// Ex. : réactiver un 2e compte en offre Essentiel.
+										onError: (error) => toast.error(error.message),
 									},
 								)
 							}
@@ -304,6 +339,7 @@ function AccountForm({
 	onCancel?: () => void;
 }) {
 	const trpc = useTRPC();
+	const { isPro } = usePlan();
 	const create = useMutation(trpc.accounts.create.mutationOptions());
 	const update = useMutation(trpc.accounts.update.mutationOptions());
 	const [name, setName] = useState(account?.name ?? "");
@@ -331,7 +367,8 @@ function AccountForm({
 		if (!name.trim()) next.name = "Donne un nom au compte.";
 		if (Number.isNaN(initialBalance) || initialBalance < 0)
 			next.balance = "Montant invalide.";
-		const propRules = isProp ? parseRules(rules, next) : null;
+		// En Essentiel, pas de règles prop firm (le serveur garde celles déjà là).
+		const propRules = isProp && isPro ? parseRules(rules, next) : null;
 		if (
 			propRules &&
 			initialBalance <= 0 &&
@@ -443,7 +480,7 @@ function AccountForm({
 				</Field>
 			</div>
 
-			{isProp && (
+			{isProp && isPro && (
 				<PropRulesFields
 					value={rules}
 					onChange={setRules}
@@ -451,6 +488,21 @@ function AccountForm({
 					currency={currency}
 					challenge={kind === "prop_challenge"}
 				/>
+			)}
+			{isProp && !isPro && (
+				<div className="border-input flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-4">
+					<p className="min-w-0 flex-1 text-sm">
+						<span className="flex items-center gap-2 font-semibold">
+							Suivi du challenge
+							<ProBadge />
+						</span>
+						<span className="text-muted-foreground">
+							Objectif, perte max du jour et perte max : l'app te prévient avant
+							que tu ne grilles ton challenge.
+						</span>
+					</p>
+					<UpgradeLink className="h-9" />
+				</div>
 			)}
 
 			<div className="flex flex-wrap gap-2">

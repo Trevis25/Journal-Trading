@@ -44,7 +44,7 @@ export const onboardingRouter = router({
 			.select()
 			.from(traderProfile)
 			.where(eq(traderProfile.userId, userId));
-		const [{ hasAccess }, [anyTrade]] = await Promise.all([
+		const [{ hasAccess, plan }, [anyTrade]] = await Promise.all([
 			getAccess(ctx.db, userId),
 			ctx.db
 				.select({ id: trade.id })
@@ -56,6 +56,8 @@ export const onboardingRouter = router({
 			profile: profile ?? null,
 			onboardingDone: !!profile?.completedAt,
 			hasAccess,
+			/** Offre de l'abonné (null sans abonnement). */
+			plan,
 			/** A déjà des trades : un abonnement expiré laisse télécharger ses données. */
 			hasTrades: !!anyTrade,
 		};

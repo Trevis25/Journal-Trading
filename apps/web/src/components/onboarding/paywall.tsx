@@ -29,11 +29,16 @@ const euros = (cents: number, decimals = 0) =>
 export function Paywall({
 	isDev,
 	hasTrades,
+	currentPlan,
 }: {
 	isDev: boolean;
 	/** Abonné expiré : il garde l'accès à ses données. */
 	hasTrades: boolean;
+	/** Abonné Essentiel venu passer à Pro (null : pas encore abonné). */
+	currentPlan: "essentiel" | "pro" | null;
 }) {
+	// Passage à Pro : pas de suivi de l'entonnoir, qui mesure les nouveaux inscrits.
+	const upgrade = currentPlan === "essentiel";
 	const router = useRouter();
 	const trpc = useTRPC();
 	const offers = useQuery(trpc.billing.offers.queryOptions());
@@ -49,15 +54,15 @@ export function Paywall({
 	const chose = useRef(false);
 	const hasChosen = useCallback(() => chose.current, []);
 	const leave = useCallback(() => {
-		if (left.current) return;
+		if (left.current || upgrade) return;
 		left.current = true;
 		track("paywall_leave", {
 			seconds: Math.round((Date.now() - shownAt.current) / 1000),
 			chose: chose.current,
 		});
-	}, []);
+	}, [upgrade]);
 	useEffect(() => {
-		if (!viewed.current) {
+		if (!viewed.current && !upgrade) {
 			viewed.current = true;
 			track("paywall_view");
 		}
@@ -70,17 +75,17 @@ export function Paywall({
 			window.removeEventListener("pagehide", leave);
 			document.removeEventListener("visibilitychange", onHidden);
 		};
-	}, [leave]);
+	}, [leave, upgrade]);
 
 	function changeInterval(value: Interval) {
 		if (value === interval) return;
 		setPeriod(value);
-		track("paywall_interval", { interval: value });
+		if (!upgrade) track("paywall_interval", { interval: value });
 	}
 
 	async function choose(priceId: string, offerName: string) {
 		chose.current = true;
-		track("paywall_plan_click", { offer: offerName, interval });
+		if (!upgrade) track("paywall_plan_click", { offer: offerName, interval });
 		setPending(priceId);
 		try {
 			const { url } = await checkout.mutateAsync({ priceId });
@@ -96,10 +101,14 @@ export function Paywall({
 	return (
 		<div>
 			<h1 className="text-center text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
-				Débloque ton journal et arrête de payer tes émotions.
+				{upgrade
+					? "Passe à Pro et arrête de payer tes émotions."
+					: "Débloque ton journal et arrête de payer tes émotions."}
 			</h1>
 			<p className="text-muted-foreground mx-auto mt-3 max-w-xl text-center">
-				Ton diagnostic complet, ton journal et tes analyses, dès maintenant.
+				{upgrade
+					? "Tu vois déjà ce que tes émotions te coûtent. Pro te donne les outils pour arrêter : analyses, règles et alertes, suivi prop firm et revue de la semaine."
+					: "Ton diagnostic complet et ton journal, dès maintenant."}
 			</p>
 
 			{/* Mensuel / annuel */}
@@ -141,9 +150,9 @@ export function Paywall({
 			</div>
 
 			{/* Offres */}
-			<div className="stagger mt-8 grid gap-4 md:grid-cols-3">
+			<div className="stagger mx-auto mt-8 grid max-w-3xl gap-4 md:grid-cols-2">
 				{offers.isPending &&
-					[0, 1, 2].map((i) => (
+					[0, 1].map((i) => (
 						<div
 							key={i}
 							className="bg-muted/60 h-96 animate-pulse rounded-2xl"
@@ -201,19 +210,29 @@ export function Paywall({
 									</li>
 								))}
 							</ul>
-							<button
-								type="button"
-								disabled={pending !== null}
-								onClick={() => choose(price.id, o.name)}
-								className={cn(
-									"mt-6 h-12 w-full rounded-[10px] text-[15px] font-semibold transition disabled:opacity-60",
-									o.highlighted
-										? "bg-primary text-primary-foreground hover:bg-primary/90"
-										: "border-input hover:bg-accent border",
-								)}
-							>
-								{pending === price.id ? "Redirection…" : `Choisir ${o.name}`}
-							</button>
+							{upgrade && o.slug === "essentiel" ? (
+								<p className="border-input text-muted-foreground mt-6 flex h-12 items-center justify-center rounded-[10px] border border-dashed text-[15px] font-semibold">
+									Ton offre actuelle
+								</p>
+							) : (
+								<button
+									type="button"
+									disabled={pending !== null}
+									onClick={() => choose(price.id, o.name)}
+									className={cn(
+										"mt-6 h-12 w-full rounded-[10px] text-[15px] font-semibold transition disabled:opacity-60",
+										o.highlighted
+											? "bg-primary text-primary-foreground hover:bg-primary/90"
+											: "border-input hover:bg-accent border",
+									)}
+								>
+									{pending === price.id
+										? "Redirection…"
+										: upgrade
+											? `Passer à ${o.name}`
+											: `Choisir ${o.name}`}
+								</button>
+							)}
 						</div>
 					);
 				})}
@@ -224,23 +243,41 @@ export function Paywall({
 				Paiement sécurisé par Whop · TVA incluse · Résiliable à tout moment
 			</p>
 
-			<PaywallFeedback hasChosen={hasChosen} />
+			{!upgrade && <PaywallFeedback hasChosen={hasChosen} />}
 
 			<div className="mt-8 flex flex-col items-center gap-3">
 				{isDev && (
-					<button
-						type="button"
-						disabled={devAccess.isPending}
-						onClick={async () => {
-							await devAccess.mutateAsync();
-							router.push("/dashboard");
-						}}
-						className="rounded-full border border-dashed border-amber-400/60 px-4 py-2 text-xs font-semibold text-amber-300"
-					>
-						Développement : activer un accès de test sans payer
-					</button>
+					<div className="flex flex-wrap justify-center gap-2">
+						{(upgrade
+							? (["pro"] as const)
+							: (["essentiel", "pro"] as const)
+						).map((plan) => (
+							<button
+								key={plan}
+								type="button"
+								disabled={devAccess.isPending}
+								onClick={async () => {
+									await devAccess.mutateAsync({ plan });
+									// Rechargement complet : l'offre est lue par le layout serveur.
+									window.location.href = "/dashboard";
+								}}
+								className="rounded-full border border-dashed border-amber-400/60 px-4 py-2 text-xs font-semibold text-amber-300"
+							>
+								Développement : accès de test{" "}
+								{plan === "pro" ? "Pro" : "Essentiel"} sans payer
+							</button>
+						))}
+					</div>
 				)}
-				{hasTrades && (
+				{upgrade && (
+					<a
+						href="/dashboard"
+						className="text-foreground text-sm font-semibold hover:underline"
+					>
+						Revenir à mon journal
+					</a>
+				)}
+				{hasTrades && !upgrade && (
 					<p className="text-muted-foreground text-center text-sm">
 						Tes données restent à toi :{" "}
 						<button
@@ -252,18 +289,20 @@ export function Paywall({
 						</button>
 					</p>
 				)}
-				<button
-					type="button"
-					onClick={() => {
-						leave();
-						authClient.signOut({
-							fetchOptions: { onSuccess: () => router.push("/") },
-						});
-					}}
-					className="text-muted-foreground text-xs hover:underline"
-				>
-					Se déconnecter
-				</button>
+				{!upgrade && (
+					<button
+						type="button"
+						onClick={() => {
+							leave();
+							authClient.signOut({
+								fetchOptions: { onSuccess: () => router.push("/") },
+							});
+						}}
+						className="text-muted-foreground text-xs hover:underline"
+					>
+						Se déconnecter
+					</button>
+				)}
 			</div>
 		</div>
 	);

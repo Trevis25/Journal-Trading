@@ -8,7 +8,8 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { paidProcedure, router } from "../index";
+import { ESSENTIEL_MAX_ACCOUNTS, type Plan } from "../access";
+import { paidProcedure, proProcedure, router } from "../index";
 import {
 	computePropStatus,
 	hasPropRules,
@@ -27,6 +28,31 @@ import {
 
 /** Garde-fou contre les abus : largement assez pour un trader. */
 const MAX_ACCOUNTS = 50;
+
+/** Message reconnu par l'app : limite de comptes de l'offre Essentiel. */
+export const ACCOUNT_LIMIT_MESSAGE =
+	"L'offre Essentiel comprend 1 compte actif. Passe à Pro pour des comptes illimités, ou archive ton compte actuel.";
+
+/**
+ * En Essentiel, un seul compte actif (non archivé) : vérifié à la création et
+ * quand on désarchive un compte. Les comptes archivés restent consultables.
+ */
+async function assertCanActivateAccount(
+	db: Database,
+	userId: string,
+	plan: Plan,
+) {
+	if (plan === "pro") return;
+	const [active] = await db
+		.select({ n: count() })
+		.from(tradingAccount)
+		.where(
+			and(eq(tradingAccount.userId, userId), isNull(tradingAccount.archivedAt)),
+		);
+	if ((active?.n ?? 0) >= ESSENTIEL_MAX_ACCOUNTS) {
+		throw new TRPCError({ code: "FORBIDDEN", message: ACCOUNT_LIMIT_MESSAGE });
+	}
+}
 
 const accountInput = z.object({
 	name: z.string().trim().min(1, "Donne un nom au compte.").max(60),
@@ -154,7 +180,7 @@ const notFound = () =>
 
 export const accountsRouter = router({
 	/** Où en sont les challenges et comptes financés (objectif, pertes max…). */
-	prop: paidProcedure
+	prop: proProcedure
 		.input(z.object({ tz: timezone, scope: scope.optional() }))
 		.query(({ ctx, input }) =>
 			propStatuses(ctx.db, ctx.session.user.id, input.tz, input.scope ?? null),
@@ -202,9 +228,13 @@ export const accountsRouter = router({
 				message: `Tu as atteint la limite de ${MAX_ACCOUNTS} comptes.`,
 			});
 		}
+		await assertCanActivateAccount(ctx.db, userId, ctx.plan);
+		const values = toRow(input);
+		// Le suivi prop firm fait partie de Pro : pas de règles en Essentiel.
+		if (ctx.plan !== "pro") values.propRules = null;
 		const [row] = await ctx.db
 			.insert(tradingAccount)
-			.values({ userId, ...toRow(input) })
+			.values({ userId, ...values })
 			.returning({ id: tradingAccount.id });
 		return row;
 	}),
@@ -212,9 +242,12 @@ export const accountsRouter = router({
 	update: paidProcedure
 		.input(accountInput.extend(byId.shape))
 		.mutation(async ({ ctx, input }) => {
+			const { propRules, ...values } = toRow(input);
+			// En Essentiel, les règles prop firm déjà enregistrées (abonné Pro
+			// redescendu) sont gardées telles quelles, sans être modifiables.
 			const [row] = await ctx.db
 				.update(tradingAccount)
-				.set(toRow(input))
+				.set(ctx.plan === "pro" ? { ...values, propRules } : values)
 				.where(
 					and(
 						eq(tradingAccount.id, input.id),
@@ -230,6 +263,8 @@ export const accountsRouter = router({
 	setArchived: paidProcedure
 		.input(byId.extend({ archived: z.boolean() }))
 		.mutation(async ({ ctx, input }) => {
+			if (!input.archived)
+				await assertCanActivateAccount(ctx.db, ctx.session.user.id, ctx.plan);
 			const [row] = await ctx.db
 				.update(tradingAccount)
 				.set({ archivedAt: input.archived ? new Date() : null })

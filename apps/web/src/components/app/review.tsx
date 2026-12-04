@@ -45,10 +45,12 @@ import {
 	pnlTone,
 	toDayKey,
 } from "@/lib/format";
+import { usePlan } from "@/lib/plan";
 import { browserTimezone, type WeekReviewData } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
 import { scoreTone } from "./checkin";
+import { ProLock } from "./pro-lock";
 import { ScopeFilters, useScopeAndPeriod } from "./scope-filters";
 import {
 	buttonGhost,
@@ -97,7 +99,31 @@ const KEPT: { value: ObjectiveKept; label: string }[] = [
 	{ value: "no", label: "Non" },
 ];
 
+/** Page Revue de la semaine : réservée à Pro. */
 export function WeeklyReview() {
+	const { isPro } = usePlan();
+	if (isPro) return <WeekReviewPage />;
+	return (
+		<div>
+			<PageHeader
+				title="Revue de la semaine"
+				description="5 minutes chaque semaine pour faire le point et te fixer un objectif."
+			/>
+			<ProLock
+				title="Chaque semaine, un piège en moins"
+				description="Tu notes ta semaine avant de voir tes chiffres, l'app te montre le piège qui t'a coûté le plus, et tu repars avec un objectif que tu retrouves chaque jour dans ton journal."
+				points={[
+					"Ta note comparée à ton score réel",
+					"Le piège de la semaine, chiffré",
+					"Un objectif pour la semaine suivante",
+					"Ta série de semaines revues",
+				]}
+			/>
+		</div>
+	);
+}
+
+function WeekReviewPage() {
 	const trpc = useTRPC();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -909,9 +935,13 @@ function ReviewForm({
  */
 export function WeekReminder({ tz }: { tz: string }) {
 	const trpc = useTRPC();
-	const status = useQuery(trpc.review.status.queryOptions({ tz }));
+	const { isPro } = usePlan();
+	const status = useQuery({
+		...trpc.review.status.queryOptions({ tz }),
+		enabled: isPro,
+	});
 	const s = status.data;
-	if (!s) return null;
+	if (!isPro || !s) return null;
 	if (s.dueWeek)
 		return (
 			<Link
@@ -957,10 +987,18 @@ export function WeekReminder({ tz }: { tz: string }) {
 /** Journal du jour : l'objectif de la semaine, pour les jours de cette semaine. */
 export function WeekObjective({ day }: { day: string }) {
 	const trpc = useTRPC();
+	const { isPro } = usePlan();
 	const [tz] = useState(browserTimezone);
-	const status = useQuery(trpc.review.status.queryOptions({ tz }));
+	const status = useQuery({
+		...trpc.review.status.queryOptions({ tz }),
+		enabled: isPro,
+	});
 	const objective = status.data?.objective;
-	if (!objective || weekStartOf(day) !== weekStartOf(toDayKey(new Date())))
+	if (
+		!isPro ||
+		!objective ||
+		weekStartOf(day) !== weekStartOf(toDayKey(new Date()))
+	)
 		return null;
 	return (
 		<div className="bg-primary/5 border-primary/20 flex items-start gap-2.5 rounded-xl border px-4 py-3">

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleX, Flag } from "lucide-react";
 
 import { money, percent } from "@/lib/format";
+import { usePlan } from "@/lib/plan";
 import {
 	browserTimezone,
 	kindLabel,
@@ -31,11 +32,14 @@ export function PropTracker({
 	className?: string;
 }) {
 	const trpc = useTRPC();
-	const prop = useQuery(
-		trpc.accounts.prop.queryOptions({ tz: browserTimezone(), scope }),
-	);
+	const { isPro } = usePlan();
+	const prop = useQuery({
+		...trpc.accounts.prop.queryOptions({ tz: browserTimezone(), scope }),
+		// Suivi prop firm : offre Pro seulement.
+		enabled: isPro,
+	});
 	const rows = prop.data ?? [];
-	if (rows.length === 0) return null;
+	if (!isPro || rows.length === 0) return null;
 	return (
 		<div className={cn("grid gap-3 lg:grid-cols-2", className)}>
 			{rows.map((s) => (

@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { paidProcedure, router } from "../index";
+import { proProcedure, router } from "../index";
 import {
 	addDays,
 	computeWeek,
@@ -71,7 +71,7 @@ export const reviewRouter = router({
 	 * l'objectif qui valait pour elle, la série et les revues passées.
 	 * Sans `week` : la semaine à revoir maintenant.
 	 */
-	week: paidProcedure
+	week: proProcedure
 		.input(z.object({ scope, tz: timezone, week: z.iso.date().optional() }))
 		.query(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
@@ -131,7 +131,7 @@ export const reviewRouter = router({
 		}),
 
 	/** Enregistre la revue d'une semaine (création ou mise à jour). */
-	save: paidProcedure
+	save: proProcedure
 		.input(reviewInput.extend({ tz: timezone }))
 		.mutation(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
@@ -164,7 +164,7 @@ export const reviewRouter = router({
 	 * Pour le tableau de bord et le journal : la semaine à revoir (si elle a des
 	 * trades et pas encore de revue), l'objectif de la semaine et la série.
 	 */
-	status: paidProcedure
+	status: proProcedure
 		.input(z.object({ tz: timezone }))
 		.query(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;

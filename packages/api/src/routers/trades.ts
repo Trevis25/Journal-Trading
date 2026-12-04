@@ -460,16 +460,21 @@ export const tradesRouter = router({
 		if (!row) throw notFound();
 		await setTradeMistakes(ctx.db, userId, row.id, input.mistakes);
 		await recordFirstTrade(ctx.db, userId, "manual");
-		const violations = input.tz
-			? await violationsForTrade(
-					ctx.db,
-					userId,
-					row.id,
-					values.openedAt,
-					input.tz,
-				)
+		// Règles et suivi prop firm : offre Pro seulement.
+		const pro = ctx.plan === "pro";
+		const violations =
+			pro && input.tz
+				? await violationsForTrade(
+						ctx.db,
+						userId,
+						row.id,
+						values.openedAt,
+						input.tz,
+					)
+				: [];
+		const prop = pro
+			? await propAlertsAfter(ctx, input.accountId, input.tz)
 			: [];
-		const prop = await propAlertsAfter(ctx, input.accountId, input.tz);
 		return { ...row, violations, propAlerts: prop };
 	}),
 
@@ -486,16 +491,20 @@ export const tradesRouter = router({
 				.returning({ id: trade.id });
 			if (!row) throw notFound();
 			await setTradeMistakes(ctx.db, userId, row.id, input.mistakes);
-			const violations = input.tz
-				? await violationsForTrade(
-						ctx.db,
-						userId,
-						row.id,
-						values.openedAt,
-						input.tz,
-					)
+			const pro = ctx.plan === "pro";
+			const violations =
+				pro && input.tz
+					? await violationsForTrade(
+							ctx.db,
+							userId,
+							row.id,
+							values.openedAt,
+							input.tz,
+						)
+					: [];
+			const prop = pro
+				? await propAlertsAfter(ctx, input.accountId, input.tz)
 				: [];
-			const prop = await propAlertsAfter(ctx, input.accountId, input.tz);
 			return { ...row, violations, propAlerts: prop };
 		}),
 

@@ -18,9 +18,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { dateTimeLabel, money, parseDecimal, pnlTone } from "@/lib/format";
+import { usePlan } from "@/lib/plan";
 import { browserTimezone } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
-
+import { ProLock } from "./pro-lock";
 import { LevelIcon } from "./rules-today";
 import {
 	buttonGhost,
@@ -40,7 +41,31 @@ const amounts = (pnl: Record<string, number>) =>
 		.map(([currency, v]) => money(v, currency, { signed: true }))
 		.join(" · ");
 
+/** Page Règles : réservée à Pro, l'offre Essentiel voit ce qu'elle apporte. */
 export function Rules() {
+	const { isPro } = usePlan();
+	if (isPro) return <RulesManager />;
+	return (
+		<div>
+			<PageHeader
+				title="Règles"
+				description="Tes règles de trading, et l'alerte avant de les enfreindre."
+			/>
+			<ProLock
+				title="Arrête-toi avant que tes émotions ne décident pour toi"
+				description="Fixe tes limites une fois : l'app les surveille à chaque trade, te prévient quand tu t'en approches et te dit stop quand c'est fini pour aujourd'hui."
+				points={[
+					"Stop après X pertes d'affilée",
+					"Perte maximale du jour",
+					"Nombre de trades par jour",
+					"Ce que chaque écart t'a coûté",
+				]}
+			/>
+		</div>
+	);
+}
+
+function RulesManager() {
 	const trpc = useTRPC();
 	const queryClient = useQueryClient();
 	const [tz] = useState(browserTimezone);

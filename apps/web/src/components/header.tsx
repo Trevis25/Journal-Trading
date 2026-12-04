@@ -23,22 +23,30 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { usePlan } from "@/lib/plan";
 import { browserTimezone } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
+import { ProBadge } from "./app/pro-lock";
 import { LevelIcon } from "./app/rules-today";
 import { buttonPrimary } from "./app/ui";
 import { Logo, LogoMark } from "./brand/logo";
 
-const NAV: { href: Route; label: string; icon: typeof List }[] = [
+/** `pro` : réservé à l'offre Pro (pastille dans le menu pour l'offre Essentiel). */
+const NAV: { href: Route; label: string; icon: typeof List; pro?: true }[] = [
 	{ href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
 	{ href: "/journal", label: "Journal", icon: NotebookPen },
-	{ href: "/revue", label: "Revue de la semaine", icon: CalendarCheck },
+	{
+		href: "/revue",
+		label: "Revue de la semaine",
+		icon: CalendarCheck,
+		pro: true,
+	},
 	{ href: "/trades", label: "Trades", icon: List },
 	{ href: "/strategies", label: "Stratégies", icon: Crosshair },
 	{ href: "/emotions", label: "Coût des émotions", icon: Activity },
-	{ href: "/analyses", label: "Analyses", icon: Lightbulb },
-	{ href: "/regles", label: "Règles", icon: ShieldCheck },
+	{ href: "/analyses", label: "Analyses", icon: Lightbulb, pro: true },
+	{ href: "/regles", label: "Règles", icon: ShieldCheck, pro: true },
 	{ href: "/comptes", label: "Comptes", icon: Wallet },
 	{ href: "/import", label: "Importer", icon: Upload },
 	{ href: "/donnees", label: "Mes données", icon: HardDriveDownload },
@@ -56,12 +64,14 @@ function useActive() {
 /** Où en sont tes règles : la plus urgente, en une ligne. */
 function RulesMini() {
 	const trpc = useTRPC();
+	const { isPro } = usePlan();
 	const [tz] = useState(browserTimezone);
 	const today = useQuery({
 		...trpc.rules.today.queryOptions({ tz }),
 		refetchInterval: 60_000,
+		enabled: isPro,
 	});
-	if (!today.data) return null;
+	if (!isPro || !today.data) return null;
 	const items = today.data;
 	const order = { stop: 0, warning: 1, ok: 2, info: 3 } as const;
 	const top = [...items].sort((a, b) => order[a.level] - order[b.level])[0];
@@ -118,6 +128,7 @@ function SignOut({ className }: { className?: string }) {
 /** Barre latérale de l'espace connecté (écrans larges). */
 export function AppSidebar() {
 	const isActive = useActive();
+	const { isPro } = usePlan();
 	const { data: session } = authClient.useSession();
 	const name = session?.user.name ?? "";
 	const initials = name.slice(0, 2).toUpperCase();
@@ -147,6 +158,7 @@ export function AppSidebar() {
 					>
 						<item.icon className="size-[18px]" aria-hidden="true" />
 						{item.label}
+						{item.pro && !isPro && <ProBadge className="ml-auto" />}
 					</Link>
 				))}
 			</nav>
@@ -169,6 +181,7 @@ export function AppSidebar() {
 /** Barre du haut et menu défilant (téléphone et tablette). */
 export function AppMobileBar() {
 	const isActive = useActive();
+	const { isPro } = usePlan();
 	const pathname = usePathname();
 	const nav = useRef<HTMLElement>(null);
 
@@ -213,6 +226,7 @@ export function AppMobileBar() {
 						)}
 					>
 						{item.label}
+						{item.pro && !isPro && <ProBadge className="ml-1.5 align-middle" />}
 					</Link>
 				))}
 			</nav>

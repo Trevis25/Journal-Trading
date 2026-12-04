@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-
+import { usePlan } from "@/lib/plan";
 import { browserTimezone } from "@/lib/trading";
 import { useTRPC } from "@/utils/trpc";
 
@@ -55,12 +55,16 @@ export function RulesToday({
 	className?: string;
 }) {
 	const trpc = useTRPC();
+	const { isPro } = usePlan();
 	const [tz] = useState(browserTimezone);
 	const today = useQuery({
 		...trpc.rules.today.queryOptions({ tz }),
 		refetchInterval: 60_000,
+		enabled: isPro,
 	});
 	const items = today.data ?? [];
+	// Règles et alertes : offre Pro seulement.
+	if (!isPro) return null;
 
 	if (variant === "banner") {
 		const urgent = items.filter(
