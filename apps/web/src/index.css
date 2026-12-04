@@ -342,6 +342,17 @@
 		}
 	}
 
+	/* Notifications autour de la démo : elles flottent doucement, chacune à son rythme. */
+	.float-y {
+		animation: float-y 6s ease-in-out infinite;
+		animation-delay: var(--float-delay, 0s);
+	}
+	@keyframes float-y {
+		50% {
+			translate: 0 -8px;
+		}
+	}
+
 	/* Démo animée de la landing : barre de progression du chapitre en cours. */
 	.film-progress {
 		transform-origin: left;
@@ -435,7 +446,8 @@
 		.scene-in,
 		.scene-out,
 		.chip-pick,
-		.pulse-ring {
+		.pulse-ring,
+		.float-y {
 			animation: none;
 		}
 		.btn-glow {

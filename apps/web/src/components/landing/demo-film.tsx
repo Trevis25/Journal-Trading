@@ -664,61 +664,131 @@ function ReviewScene() {
 					</div>
 				))}
 			</div>
-			<div className={cn(box, "rise-in flex-1")} style={delay(250)}>
-				<p className="mb-1.5 text-xs font-semibold">Résultat cumulé</p>
-				<svg
-					viewBox={`0 0 ${W} ${H}`}
-					className="block h-auto w-full"
-					role="img"
-					aria-label="Exemple de courbe de résultat cumulé : un creux sous zéro, puis une hausse régulière"
-				>
-					<defs>
-						<clipPath id={`${clip}-above`}>
-							<rect x={0} y={0} width={W} height={ZERO} />
-						</clipPath>
-						<clipPath id={`${clip}-below`}>
-							<rect x={0} y={ZERO} width={W} height={H - ZERO} />
-						</clipPath>
-					</defs>
-					<line
-						x1={0}
-						x2={W}
-						y1={ZERO}
-						y2={ZERO}
-						strokeWidth={1}
-						className="stroke-muted-foreground/40"
-					/>
-					<g clipPath={`url(#${clip}-above)`}>
-						<path
-							d={area}
-							className="fade-in fill-gain-fill/15"
-							style={delay(900)}
+			<div className="grid flex-1 gap-2.5 sm:grid-cols-2">
+				{/* Sur téléphone, seul le calendrier reste : la démo garde une hauteur raisonnable. */}
+				<div className={cn(box, "rise-in hidden sm:block")} style={delay(250)}>
+					<p className="mb-1.5 text-xs font-semibold">Résultat cumulé</p>
+					<svg
+						viewBox={`0 0 ${W} ${H}`}
+						className="block h-auto w-full"
+						role="img"
+						aria-label="Exemple de courbe de résultat cumulé : un creux sous zéro, puis une hausse régulière"
+					>
+						<defs>
+							<clipPath id={`${clip}-above`}>
+								<rect x={0} y={0} width={W} height={ZERO} />
+							</clipPath>
+							<clipPath id={`${clip}-below`}>
+								<rect x={0} y={ZERO} width={W} height={H - ZERO} />
+							</clipPath>
+						</defs>
+						<line
+							x1={0}
+							x2={W}
+							y1={ZERO}
+							y2={ZERO}
+							strokeWidth={1}
+							className="stroke-muted-foreground/40"
 						/>
-						<path
-							d={line}
-							pathLength={1}
-							fill="none"
-							strokeWidth={2}
-							strokeLinejoin="round"
-							className="draw-line stroke-gain-fill"
-						/>
-					</g>
-					<g clipPath={`url(#${clip}-below)`}>
-						<path
-							d={area}
-							className="fade-in fill-loss-fill/15"
-							style={delay(900)}
-						/>
-						<path
-							d={line}
-							pathLength={1}
-							fill="none"
-							strokeWidth={2}
-							strokeLinejoin="round"
-							className="draw-line stroke-loss-fill"
-						/>
-					</g>
-				</svg>
+						<g clipPath={`url(#${clip}-above)`}>
+							<path
+								d={area}
+								className="fade-in fill-gain-fill/15"
+								style={delay(900)}
+							/>
+							<path
+								d={line}
+								pathLength={1}
+								fill="none"
+								strokeWidth={2}
+								strokeLinejoin="round"
+								className="draw-line stroke-gain-fill"
+							/>
+						</g>
+						<g clipPath={`url(#${clip}-below)`}>
+							<path
+								d={area}
+								className="fade-in fill-loss-fill/15"
+								style={delay(900)}
+							/>
+							<path
+								d={line}
+								pathLength={1}
+								fill="none"
+								strokeWidth={2}
+								strokeLinejoin="round"
+								className="draw-line stroke-loss-fill"
+							/>
+						</g>
+					</svg>
+				</div>
+				<MonthCalendar />
+			</div>
+		</div>
+	);
+}
+
+// Mois d'exemple, jours de bourse seulement (0 = pas de trade). Total : +3 449 $,
+// comme le résultat net affiché au-dessus.
+const MONTH = [
+	[412, -186, 0, 655, 238],
+	[-354, 520, 310, 0, -120],
+	[735, -410, 280, 190, 0],
+	[460, 0, -260, 545, 434],
+];
+const FIRST_DAY = 2; // lundi 2 novembre
+
+/** Le calendrier de résultats, comme sur le tableau de bord de l'app. */
+function MonthCalendar() {
+	return (
+		<div className={cn(box, "rise-in")} style={delay(450)}>
+			<div className="mb-2 flex items-baseline justify-between gap-2 text-xs">
+				<span className="font-semibold">Novembre</span>
+				<span className="text-gain font-mono font-semibold">{usd(3449)}</span>
+			</div>
+			<div className="grid grid-cols-5 gap-1">
+				{["Lun", "Mar", "Mer", "Jeu", "Ven"].map((d) => (
+					<span
+						key={d}
+						className="text-muted-foreground pb-0.5 text-center text-[10px] font-semibold"
+					>
+						{d}
+					</span>
+				))}
+				{MONTH.flatMap((week, w) =>
+					week.map((pnl, d) => {
+						const day = FIRST_DAY + w * 7 + d;
+						return (
+							<span
+								key={day}
+								className={cn(
+									"fade-in flex h-9 flex-col justify-between rounded-md border px-1 py-0.5 sm:h-10",
+									pnl > 0
+										? "border-gain-fill/35 bg-gain-fill/15"
+										: pnl < 0
+											? "border-loss-fill/35 bg-loss-fill/15"
+											: "border-border/60 bg-background/25",
+								)}
+								style={delay(600 + (w * 5 + d) * 45)}
+							>
+								<span className="text-muted-foreground font-mono text-[9px] leading-none">
+									{day}
+								</span>
+								{pnl !== 0 && (
+									<span
+										className={cn(
+											"text-right font-mono text-[10px] leading-none font-semibold",
+											pnl > 0 ? "text-gain" : "text-loss",
+										)}
+									>
+										{pnl > 0 ? "+" : "−"}
+										{Math.abs(pnl)}
+									</span>
+								)}
+							</span>
+						);
+					}),
+				)}
 			</div>
 		</div>
 	);

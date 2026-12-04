@@ -3,8 +3,11 @@ import {
 	Check,
 	Download,
 	Flame,
+	Languages,
 	Plus,
 	Repeat,
+	ShieldCheck,
+	Target,
 	Zap,
 } from "lucide-react";
 
@@ -12,6 +15,7 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { Candles, PageCandles } from "@/components/brand/candles";
 import { DemoFilm } from "@/components/landing/demo-film";
 import { EmotionCostCard } from "@/components/landing/emotion-cost-card";
+import { FloatNotes } from "@/components/landing/float-notes";
 import {
 	PropFirmVisual,
 	StrategyVisual,
@@ -20,6 +24,14 @@ import {
 } from "@/components/landing/showcases";
 import { LandingTracker, SignupLink } from "@/components/tracking";
 import { site } from "@/lib/site";
+
+// Engagements vérifiables, pas de chiffres d'audience : on n'en a pas encore.
+const TRUST = [
+	{ icon: Languages, label: "100\u00a0% en français" },
+	{ icon: Target, label: "Pensé pour les prop firms" },
+	{ icon: ShieldCheck, label: "Sans cookie publicitaire" },
+	{ icon: Download, label: "Tes données exportables à tout moment" },
+];
 
 const POINTS = [
 	"Score sur 100 à chaque trade : discipline, psychologie, exécution",
@@ -219,17 +231,34 @@ export default function LandingPage() {
 							className="border-input bg-card/85 hover:bg-accent h-12 rounded-[10px] text-[15px] shadow-none"
 						/>
 					</div>
-					<p
-						className="fade-in text-muted-foreground mt-4 text-[13px]"
+					<ul
+						className="fade-in text-foreground/80 mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] font-medium"
 						style={at(0, 1000)}
 					>
-						Compatible avec tes comptes MetaTrader, cTrader, TopstepX et prop
-						firm · Pas un conseil en investissement
+						{TRUST.map((t) => (
+							<li key={t.label} className="flex items-center gap-1.5">
+								<t.icon
+									className="text-gain size-4 shrink-0"
+									aria-hidden="true"
+								/>
+								{t.label}
+							</li>
+						))}
+					</ul>
+					<p
+						className="fade-in text-muted-foreground mt-2.5 text-xs"
+						style={at(0, 1100)}
+					>
+						MetaTrader 4 et 5, cTrader, TopstepX et fichiers CSV · Pas un
+						conseil en investissement
 					</p>
 				</div>
 
 				<div className="rise-in mt-12 sm:mt-14" style={at(0, 950)}>
-					<DemoFilm className="reveal-lift" />
+					<div className="reveal-lift relative mx-auto max-w-5xl">
+						<DemoFilm />
+						<FloatNotes />
+					</div>
 				</div>
 
 				<Compatibility />
